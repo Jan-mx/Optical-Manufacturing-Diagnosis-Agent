@@ -1,0 +1,1 @@
+"""AI diagnosis service package."""

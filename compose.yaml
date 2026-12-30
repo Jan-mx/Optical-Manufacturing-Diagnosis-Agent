@@ -1,0 +1,99 @@
+name: omda-sim
+x-postgres: &postgres pgvector/pgvector:pg17@sha256:cf134a767f474095eeba57e0117be8e568e011a63f33fbf252f14c9b760f8e6f
+
+services:
+  postgres:
+    image: *postgres
+    environment:
+      POSTGRES_USER: omda_admin
+      POSTGRES_DB: omda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with start.ps1}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U omda_admin -d omda -XAtqc 'SELECT 1' | grep -qx 1"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  migrate:
+    image: *postgres
+    profiles: [tools]
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: omda_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: omda
+      OMDA_APP_PASSWORD: ${OMDA_APP_PASSWORD:?}
+    volumes:
+      - ./infra/postgres:/sql:ro
+      - ./contracts/examples/valid:/fixtures:ro
+    entrypoint: [psql, -X, -v, ON_ERROR_STOP=1]
+    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql]
+
+  redis:
+    image: redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf
+    networks: [data]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    user: redis
+    command:
+      - sh
+      - -ec
+      - |
+        umask 077
+        printf 'user default off\nuser omda_cache on >%s ~omda:* +get +set +del +ping\n' "$$REDIS_PASSWORD" > /tmp/users.acl
+        exec redis-server --aclfile /tmp/users.acl --save ""
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli --user omda_cache ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  rabbitmq:
+    image: rabbitmq:4.2-alpine@sha256:260a1a45e055e8481ca5665bc4468e94b094200f6a58f11e3be0839adf702011
+    hostname: rabbitmq
+    networks: [data]
+    environment:
+      RABBITMQ_DEFAULT_VHOST: omda
+      RABBITMQ_DEFAULT_USER: omda_publisher
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+    volumes:
+      - mqdata:/var/lib/rabbitmq
+      - ./infra/rabbitmq/20-omda.conf:/etc/rabbitmq/conf.d/20-omda.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+
+  ingestion:
+    build:
+      context: .
+      dockerfile: services/Ingestion/Dockerfile
+    ports: ["127.0.0.1:5180:8080"]
+
+  diagnosis:
+    build:
+      context: .
+      dockerfile: ai/diagnosis/Dockerfile
+    ports: ["127.0.0.1:5181:8080"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: ["127.0.0.1:5182:8080"]
+
+networks:
+  data:
+    internal: true
+
+volumes:
+  pgdata:
+  mqdata:
