@@ -37,5 +37,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: ./scripts/start.ps1
       - run: ./scripts/verify.ps1
+      - run: ./scripts/test-flow.ps1
+      - run: ./scripts/test-recovery.ps1
+      - run: ./scripts/test-dead-letter.ps1
       - if: always()
         run: ./scripts/stop.ps1
