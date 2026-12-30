@@ -2,7 +2,7 @@
 
 **光通信器件制造智能排障助手** · 面向 CWDM / DWDM 波分复用器测试，追踪一条测试记录从仪器采集、上位机落盘、消息投递到 MES 过站和 QMS 质检的全过程。
 
-> **v0.1 工程基础**　可构建 Windows WPF 工位，启动 ASP.NET Core、FastAPI 和 React 静态样例页。两个 API 仅提供健康检查。工位采集、上传、MES / QMS 消费和智能诊断仍在规划中。
+> **v0.2 模拟生产链路**　Windows 工位在 SQLite 保存八通道事件，恢复联网后向接入服务补传。后台通过 PostgreSQL Outbox 和 RabbitMQ 分发给 MES、QMS，支持按 UUID 追踪。React 仍显示静态样例，FastAPI 仅提供健康检查。AI 诊断尚未实现。
 
 ## 本地运行
 
@@ -16,7 +16,7 @@
 
 打开 [八通道模拟记录](http://127.0.0.1:5182/)。页面使用固定的[首测样例](contracts/examples/valid/initial.json)。[接入服务](http://127.0.0.1:5180/health)和[诊断服务](http://127.0.0.1:5181/health)均提供健康检查。三个端口只绑定本机。
 
-预检首次生成本地 `.env`，请与演示卷一起保留，避免提交。启动脚本先等待 PostgreSQL、Redis 和 RabbitMQ 健康，再安装 pgvector 并导入两条合成事件。验证脚本检查六个容器和访问权限，在演示表插入一条临时记录，连续执行两次迁移并核对数据，最后移除该记录。
+预检首次生成本地 `.env`，从 v0.1 升级时自动补充本地凭据。请与演示卷一起保留，避免提交。启动脚本配置 PostgreSQL、pgvector、Redis、RabbitMQ 和各业务库。验证脚本检查九个容器和访问权限，在演示表插入一条临时记录，连续执行两次迁移并核对数据，最后移除该记录。
 
 ```powershell
 ./scripts/stop.ps1
@@ -33,7 +33,34 @@
 ./scripts/test.ps1
 ```
 
-`test.ps1` 可独立运行，无需 Docker。脚本构建 WPF 工位与接入服务，执行 xUnit、pytest、Vitest，再构建 React 页面。三套测试读取同一份[事件契约及正反例](contracts/README.md)。C# 另外测试重试、复测和多机版本冲突。当前只验证判定逻辑，未实现业务持久化。
+`test.ps1` 可独立运行，无需 Docker。脚本构建 .NET 项目，执行 xUnit、WPF 冒烟验证、pytest 和 Vitest，再构建 React 页面。三套测试读取同一份[事件契约及正反例](contracts/README.md)。
+
+## 从断网测试到事件追踪
+
+先启动容器，然后在 Windows 项目根目录运行以下命令。启动脚本仅向当前工位进程传递对应设备的上传凭据。
+
+```powershell
+./scripts/station.ps1 -Device SIM-01 -Offline
+```
+
+1. 使用新工单与 SN，选择「通道 4 超限」并开始测试。关闭窗口，以相同命令重启，检查本地历史和待上传队列。模拟数据保存在用户本地应用数据目录下的 `OMDA/Station/<设备号>/station.db`。
+2. 恢复联网并等待接入确认。选中首测记录，改用「正常读数」并复测。复测产生新 UUID，上传重试保留原 UUID。
+3. 执行 `./scripts/timeline.ps1 -EventId <事件UUID>` 查看接入、发布、MES 和 QMS 记录。首次失败后复测合格，MES 生效版本应为 2，QMS 对每个事件各保存 8 条明细。
+4. 可另开 SIM-02，使用同一工单、SN、首测 UUID 和基础版本 1 生成竞争后继。两条后继均进入争议状态，需要复核。工位按选中前序估算下一基础版本，最终版本由 MES 核定。
+
+## 容器集成验证
+
+在独立的本机模拟环境中按需执行。测试使用随机工单，保留模拟事件作为核查证据。
+
+```powershell
+./scripts/test-flow.ps1
+./scripts/test-recovery.ps1
+./scripts/test-dead-letter.ps1
+```
+
+- `test-flow.ps1` 验证并发重试、越权、载荷冲突、复测、乱序补传和跨设备争议。
+- `test-recovery.ps1` 会依次暂停和恢复两个消费者，重放测试消息，核对恢复后的业务结果。
+- `test-dead-letter.ps1` 使用迁移账号注入一条故意不完整的合成消息，验证两条死信队列各增加一条记录。不会通过业务 API 暴露故障注入能力。
 
 ## 后续诊断目标
 
@@ -108,4 +135,4 @@ flowchart LR
 
 首期只使用模拟仪器和合成生产数据。诊断工具只读，故障注入由独立的模拟控制端执行。项目不连接真实产线，也不控制生产设备。
 
-后续版本计划支持断网测试和联网补传。对话、向量生成与重排计划采用云端 API，离线时保留本地记录和可用的规则检查。
+对话、向量生成与重排计划采用云端 API。本版可离线测试和联网补传，所有判断以合成数据和演示规则为限。
