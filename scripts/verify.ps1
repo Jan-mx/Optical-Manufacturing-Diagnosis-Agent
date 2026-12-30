@@ -3,12 +3,17 @@
 & "$PSScriptRoot/preflight.ps1"
 
 $healthy = @(Invoke-SimCompose ps --status running --format '{{.Service}} {{.Health}}')
-foreach ($name in 'postgres','rabbitmq','redis','ingestion','diagnosis','web') {
+foreach ($name in 'postgres','rabbitmq','redis','ingestion','diagnosis','web','publisher','mes','qms') {
     if ("$name healthy" -notin $healthy) { throw "$name is not healthy." }
 }
 
 $permissions = Invoke-SimCompose exec -T rabbitmq rabbitmqctl -q list_permissions -p omda --no-table-headers
-if (($permissions -join ' ') -cne ('omda_publisher','^$','^omda\.events$','^$' -join "`t")) {
+$expected = @(
+    ('omda_publisher','^$','^omda\.events$','^$' -join "`t")
+    ('omda_mes','^$','^$','^omda\.mes$' -join "`t")
+    ('omda_qms','^$','^$','^omda\.qms$' -join "`t")
+)
+if (Compare-Object $expected $permissions -CaseSensitive) {
     throw 'Unexpected RabbitMQ permissions.'
 }
 $anonymous = Invoke-SimCompose exec -T redis redis-cli ping

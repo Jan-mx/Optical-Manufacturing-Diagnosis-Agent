@@ -1,6 +1,14 @@
 name: omda-sim
 x-postgres: &postgres pgvector/pgvector:pg17@sha256:cf134a767f474095eeba57e0117be8e568e011a63f33fbf252f14c9b760f8e6f
 
+x-delivery: &delivery
+  image: omda-sim-delivery:local
+  build:
+    context: .
+    dockerfile: services/Delivery/Dockerfile
+  networks: [data]
+  restart: on-failure
+
 services:
   postgres:
     image: *postgres
@@ -30,11 +38,15 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
       PGDATABASE: omda
       OMDA_APP_PASSWORD: ${OMDA_APP_PASSWORD:?}
+      INTAKE_PASSWORD: ${INTAKE_PASSWORD:?}
+      PUBLISHER_PASSWORD: ${PUBLISHER_PASSWORD:?}
+      MES_PASSWORD: ${MES_PASSWORD:?}
+      QMS_PASSWORD: ${QMS_PASSWORD:?}
     volumes:
       - ./infra/postgres:/sql:ro
       - ./contracts/examples/valid:/fixtures:ro
     entrypoint: [psql, -X, -v, ON_ERROR_STOP=1]
-    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql]
+    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql, -f, /sql/flow.sql]
 
   redis:
     image: redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf
@@ -63,16 +75,50 @@ services:
       RABBITMQ_DEFAULT_VHOST: omda
       RABBITMQ_DEFAULT_USER: omda_publisher
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+      MES_MQ_PASSWORD: ${MES_MQ_PASSWORD:?}
+      QMS_MQ_PASSWORD: ${QMS_MQ_PASSWORD:?}
     volumes:
       - mqdata:/var/lib/rabbitmq
       - ./infra/rabbitmq/20-omda.conf:/etc/rabbitmq/conf.d/20-omda.conf:ro
+      - ./infra/rabbitmq/topology.json:/etc/rabbitmq/topology.json:ro
+      - ./infra/rabbitmq/setup.sh:/etc/rabbitmq/setup.sh:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 8s
       retries: 12
 
+  publisher:
+    <<: *delivery
+    environment:
+      ROLE: publisher
+      DATABASE: Host=postgres;Database=omda_intake;Username=omda_relay;Password=${PUBLISHER_PASSWORD:?}
+      AMQP_URI: amqp://omda_publisher:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/omda
+
+  mes:
+    <<: *delivery
+    environment:
+      ROLE: mes
+      DATABASE: Host=postgres;Database=omda_mes;Username=omda_mes;Password=${MES_PASSWORD:?}
+      AMQP_URI: amqp://omda_mes:${MES_MQ_PASSWORD:?}@rabbitmq:5672/omda
+      TRACE_TOKEN: ${TRACE_TOKEN:?}
+
+  qms:
+    <<: *delivery
+    environment:
+      ROLE: qms
+      DATABASE: Host=postgres;Database=omda_qms;Username=omda_qms;Password=${QMS_PASSWORD:?}
+      AMQP_URI: amqp://omda_qms:${QMS_MQ_PASSWORD:?}@rabbitmq:5672/omda
+      TRACE_TOKEN: ${TRACE_TOKEN:?}
+
   ingestion:
+    networks: [default, data]
+    environment:
+      DATABASE: Host=postgres;Database=omda_intake;Username=omda_intake;Password=${INTAKE_PASSWORD:?}
+      STATION_ONE_TOKEN: ${STATION_ONE_TOKEN:?}
+      STATION_TWO_TOKEN: ${STATION_TWO_TOKEN:?}
+      TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
+      TRACE_TOKEN: ${TRACE_TOKEN:?}
     build:
       context: .
       dockerfile: services/Ingestion/Dockerfile
