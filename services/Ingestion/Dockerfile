@@ -1,10 +1,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 WORKDIR /src
 COPY global.json ./
+COPY shared/Contracts/*.csproj shared/Contracts/packages.lock.json shared/Contracts/
 COPY services/Ingestion/*.csproj services/Ingestion/packages.lock.json services/Ingestion/
 WORKDIR /src/services/Ingestion
 RUN dotnet restore --locked-mode
 COPY services/Ingestion/ ./
+COPY shared/Contracts/ /src/shared/Contracts/
 COPY contracts/test-event.v1.schema.json /src/contracts/
 RUN dotnet publish -c Release -o /app --no-restore
 

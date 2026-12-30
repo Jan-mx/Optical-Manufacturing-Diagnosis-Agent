@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Json.Schema;
 
-namespace Optical.Manufacturing.Diagnosis.Ingestion;
+namespace Omda.Contracts;
 
 public static class EventSchema
 {

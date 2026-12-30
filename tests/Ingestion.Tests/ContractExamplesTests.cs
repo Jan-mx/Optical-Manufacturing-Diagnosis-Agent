@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Omda.Contracts;
 using Xunit;
 
 namespace Optical.Manufacturing.Diagnosis.Ingestion.Tests;

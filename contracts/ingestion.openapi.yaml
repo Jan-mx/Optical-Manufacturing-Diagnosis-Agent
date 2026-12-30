@@ -1,17 +1,52 @@
 openapi: 3.1.0
 info:
   title: Simulated test event intake
-  version: 1.0.0
-  description: Planned v0.2 endpoint. Only /health is served in v0.1.
+  version: 1.1.0
+  description: Local simulated station intake and read-only event trace.
 paths:
   /health:
     get:
       responses:
         '200':
           description: Process ready
+  /api/v1/events/{id}/timeline:
+    get:
+      operationId: getEventTimeline
+      security:
+        - timelineToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Consumer status is independent. Missing and unavailable are distinct.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId, receivedAt, observedAt, attempts, deliveries, mes, qms]
+                properties:
+                  eventId: {type: string, format: uuid}
+                  receivedAt: {type: string, format: date-time}
+                  observedAt: {type: string, format: date-time}
+                  attempts: {type: integer}
+                  deliveries: {type: array, items: {type: object}}
+                  mes: {type: object}
+                  qms: {type: object}
+        '401': {description: Missing or invalid timeline credential}
+        '404': {description: No intake record for this UUID}
+        '503': {description: Intake storage unavailable}
   /api/v1/test-events:
     post:
       operationId: submitTestEvent
+      parameters:
+        - name: X-Attempt-Id
+          in: header
+          required: true
+          description: Fresh UUID for this upload. The event ID remains unchanged on retry.
+          schema: { type: string, format: uuid }
       description: |
         Station tokens must match factory, line, station and device. Diagnostic
         and operator accounts cannot submit tests. A receipt confirms intake only.
@@ -57,6 +92,9 @@ paths:
           content: *errors
 components:
   securitySchemes:
+    timelineToken:
+      type: http
+      scheme: bearer
     stationToken:
       type: http
       scheme: bearer
