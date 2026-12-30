@@ -1,0 +1,43 @@
+# Local design documents and workspace instructions
+/docs/
+/AGENTS.md
+
+# Local credentials and machine-specific overrides
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+appsettings.Local.json
+
+# IDEs and build outputs
+.vs/
+.idea/
+*.user
+*.suo
+[Bb]in/
+[Oo]bj/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+coverage/
+TestResults/
+
+# Runtime data and generated artifacts
+*.log
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+/logs/
+/artifacts/
+/knowledge-base/raw/
+/knowledge-base/indices/
+/simulation/ground-truth/
+/simulation/runs/
