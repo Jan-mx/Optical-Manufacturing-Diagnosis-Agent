@@ -1,0 +1,71 @@
+openapi: 3.1.0
+info:
+  title: Simulated test event intake
+  version: 1.0.0
+  description: Planned v0.2 endpoint. Only /health is served in v0.1.
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: Process ready
+  /api/v1/test-events:
+    post:
+      operationId: submitTestEvent
+      description: |
+        Station tokens must match factory, line, station and device. Diagnostic
+        and operator accounts cannot submit tests. A receipt confirms intake only.
+        Retry the identical event with its original UUID after transport failure.
+        A new measurement requires a new UUID. Unresolved predecessors and
+        concurrent branches must not replace the effective result automatically.
+      security:
+        - stationToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './test-event.v1.schema.json'
+      responses:
+        '202':
+          description: Original receipt, including on identical replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId, receivedAt]
+                properties:
+                  eventId: { type: string, format: uuid }
+                  receivedAt: { type: string, format: date-time }
+        '400':
+          description: INVALID_EVENT (includes unsupported schema version)
+          content: &errors
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+        '401':
+          description: UNAUTHENTICATED
+          content: *errors
+        '403':
+          description: OUT_OF_SCOPE
+          content: *errors
+        '409':
+          description: ID_PAYLOAD_CONFLICT (same event ID, different content)
+          content: *errors
+        '503':
+          description: UNAVAILABLE (retryable)
+          content: *errors
+components:
+  securitySchemes:
+    stationToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Failure:
+      type: object
+      required: [code, retryable]
+      properties:
+        code:
+          enum: [INVALID_EVENT, UNAUTHENTICATED, OUT_OF_SCOPE, ID_PAYLOAD_CONFLICT, UNAVAILABLE]
+        retryable:
+          type: boolean
