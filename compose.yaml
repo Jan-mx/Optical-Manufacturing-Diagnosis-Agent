@@ -50,6 +50,7 @@ services:
       KB_MIGRATOR_PASSWORD: ${KB_MIGRATOR_PASSWORD:?}
       KB_INDEXER_PASSWORD: ${KB_INDEXER_PASSWORD:?}
       KB_READER_PASSWORD: ${KB_READER_PASSWORD:?}
+      EVAL_PASSWORD: ${EVAL_PASSWORD:?}
       INTAKE_PASSWORD: ${INTAKE_PASSWORD:?}
       PUBLISHER_PASSWORD: ${PUBLISHER_PASSWORD:?}
       MES_PASSWORD: ${MES_PASSWORD:?}
@@ -58,7 +59,7 @@ services:
       - ./infra/postgres:/sql:ro
       - ./contracts/examples/valid:/fixtures:ro
     entrypoint: [psql, -X, -v, ON_ERROR_STOP=1]
-    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql, -f, /sql/flow.sql, -f, /sql/knowledge.sql]
+    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql, -f, /sql/flow.sql, -f, /sql/knowledge.sql, -f, /sql/eval.sql]
 
   redis:
     image: redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf
@@ -130,6 +131,7 @@ services:
       STATION_ONE_TOKEN: ${STATION_ONE_TOKEN:?}
       STATION_TWO_TOKEN: ${STATION_TWO_TOKEN:?}
       TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
+      EVAL_PASSWORD: ${EVAL_PASSWORD:?}
       TRACE_TOKEN: ${TRACE_TOKEN:?}
     build:
       context: .
@@ -158,6 +160,30 @@ services:
     entrypoint: ["python", "-m", "diagnosis_service.rag.admin"]
     command: ["build"]
 
+  eval:
+    image: omda-sim-diagnosis:local
+    profiles: [tools]
+    networks: [knowledge, default]
+    environment:
+      KB_CLOUD: "0"
+      KB_USER: kb_reader
+      KB_PASSWORD: ${KB_READER_PASSWORD:?}
+      PGUSER: eval_runner
+      PGPASSWORD: ${EVAL_PASSWORD:?}
+      STATION_ONE_TOKEN: ${STATION_ONE_TOKEN:?}
+      STATION_TWO_TOKEN: ${STATION_TWO_TOKEN:?}
+      TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
+      DIAGNOSIS_TOKEN: ${DIAGNOSIS_TOKEN:?}
+      EVAL_PASSWORD: ${EVAL_PASSWORD:?}
+      INGESTION_URL: http://ingestion:8080
+      DIAGNOSIS_URL: http://diagnosis:8080
+      SCENARIO_DIR: /app/simulation/scenarios
+      CONTRACT_DIR: /app/contracts
+    volumes:
+      - ./simulation:/app/simulation:ro
+      - ./contracts:/app/contracts:ro
+    entrypoint: ["python", "-m", "simulation.runner"]
+
   diagnosis:
     image: omda-sim-diagnosis:local
     networks: [knowledge, default]
@@ -168,6 +194,7 @@ services:
       DIAGNOSIS_DB: /state/diagnosis.db
       DIAGNOSIS_TOKEN: ${DIAGNOSIS_TOKEN:?}
       TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
+      EVAL_PASSWORD: ${EVAL_PASSWORD:?}
       OMDA_MODEL_ENABLED: ${OMDA_MODEL_ENABLED:-0}
       OMDA_MODEL_URL: ${OMDA_MODEL_URL:-}
       OMDA_MODEL_NAME: ${OMDA_MODEL_NAME:-}
