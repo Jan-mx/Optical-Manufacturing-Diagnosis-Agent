@@ -239,6 +239,21 @@ public static class Reconcile
                     if (actual.EventId == expected.Fact.EventId && actual.ServerVersion == expected.Version)
                     {
                         matched++;
+                        var fact = expected.Fact;
+                        if (snapshot.PreviousMissing?.Contains(fact.EventId) == true)
+                            findings.Add(new("late_arrival", "L1", key.ProductSN, fact.EventId,
+                                "上次截止时未匹配，复查已入库。", "保留原报告，核对消费时间。"));
+                        if (snapshot.Change is { } change && change.WorkOrderId == snapshot.WorkOrderId &&
+                            change.From == fact.RuleVersion && fact.TestTime < change.EffectiveAt &&
+                            change.EffectiveAt <= snapshot.AsOf && fact.Readings.Length == 8)
+                        {
+                            var values = fact.Readings.Select(x => decimal.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
+                            var revised = values.Any(x => x > change.Limit) ? "FAIL" : "PASS";
+                            if (revised != fact.TestResult)
+                                findings.Add(new("standard_changed", "L1", key.ProductSN, fact.EventId,
+                                    $"原判 {change.From} {fact.TestResult}，按 {change.To} 上限 {change.Limit} dB 试算 {revised}。",
+                                    "保留原判，提交工艺复核。"));
+                        }
                         continue;
                     }
 
@@ -268,7 +283,11 @@ public static class Reconcile
                     !received.Contains(expected.Fact.EventId) && !quality.Contains(expected.Fact.EventId) &&
                     queueRowsForEvent.Length > 0 &&
                     queueRowsForEvent.All(row => row.State == "pending" && row.Attempts == 0 && !row.TimedOut);
-                if (canCallPending)
+                if (snapshot.MesRejected?.Contains(expected.Fact.EventId) == true &&
+                    quality?.Contains(expected.Fact.EventId) == true && received?.Contains(expected.Fact.EventId) == true)
+                    findings.Add(new("mes_dead_letter", "L1", key.ProductSN, expected.Fact.EventId,
+                        "MES 消费拒绝并投向死信队列，QMS 已记录。", "核对 MES 消费日志和死信记录。"));
+                else if (canCallPending)
                 {
                     findings.Add(new Finding("pending", "L1", key.ProductSN, expected.Fact.EventId,
                         "工位尚未发送这条记录。", "检查工位网络连接，恢复后核对接入回执。"));

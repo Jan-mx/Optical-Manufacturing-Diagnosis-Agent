@@ -36,11 +36,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/start.ps1
+      - run: ./scripts/test-env.ps1
       - run: ./scripts/verify.ps1
       - run: ./scripts/test-flow.ps1
       - run: ./scripts/test-diagnosis.ps1
       - run: ./scripts/test-knowledge.ps1
       - run: ./scripts/eval.ps1
+      - run: ./scripts/test-evaluation.ps1
       - run: ./scripts/test-recovery.ps1
       - run: ./scripts/test-dead-letter.ps1
       - if: always()

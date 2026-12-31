@@ -50,6 +50,7 @@ export const dateTime = (s: string) => new Date(s).toLocaleString("zh-CN", {
 export const labels: Record<string, string> = {
   PASS: "合格", FAIL: "不合格", PENDING: "待确认",
   pending: "待上传", unknown: "原因未知", timeout_committed: "回执异常", extra: "MES 多出",
+  mes_dead_letter: "MES 消费拒绝", late_arrival: "截止后入库", standard_changed: "标准变更待复核",
   mismatch: "版本错配", disputed: "版本争议", missing_parent: "缺少前序", retest: "复测",
   id_conflict: "内容冲突", review: "待复核", effective: "已生效", history: "历史版本",
 };

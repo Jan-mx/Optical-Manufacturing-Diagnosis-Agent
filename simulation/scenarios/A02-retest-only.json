@@ -4,16 +4,12 @@
   "seed": 50202,
   "workOrder": "WO-EVAL-A02",
   "productSN": "SN-EVAL-A02",
-  "population": 97,
+  "population": 95,
   "injections": [
-    {
-      "type": "retest_pass"
-    },
-    {
-      "type": "retest_pass"
-    },
-    {
-      "type": "retest_pass"
-    }
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 1 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 2 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 3 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 4 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 5 } }
   ]
 }

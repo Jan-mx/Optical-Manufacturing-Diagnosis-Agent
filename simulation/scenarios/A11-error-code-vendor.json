@@ -7,7 +7,9 @@
   "population": 1,
   "injections": [
     {
-      "type": "retest_pass"
+      "type": "error_code_vendor",
+      "errorCode": "E101",
+      "pick": { "by": "sequence", "index": 1 }
     }
   ]
 }

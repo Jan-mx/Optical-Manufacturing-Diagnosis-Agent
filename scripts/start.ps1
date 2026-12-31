@@ -11,6 +11,7 @@ Invoke-SimCompose run --rm --no-deps migrate
 if (!$InfrastructureOnly) {
     Write-Host 'Building application images...'
     Invoke-SimCompose build publisher ingestion diagnosis web
+    Invoke-SimCompose run --rm --no-deps sim-init
     Write-Host 'Building knowledge index...'
     Invoke-SimCompose run --rm --no-deps kb-migrate
     Invoke-SimCompose run --rm --no-deps kb-index

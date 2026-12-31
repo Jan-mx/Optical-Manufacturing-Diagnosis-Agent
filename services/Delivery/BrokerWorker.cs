@@ -111,6 +111,28 @@ public sealed class BrokerWorker(NpgsqlDataSource db, IConfiguration config, ILo
         // A single outstanding, unacknowledged message per simulation consumer.
         var message = await channel.BasicGetAsync("omda." + role, autoAck: false, cancellationToken: ct);
         if (message is null) return false;
+        // Only the isolated simulator can mount controls, never a station request.
+        if (role == "mes" && config["SIM_CONTROLS"] is string folder &&
+            Guid.TryParse(message.BasicProperties.MessageId, out var id))
+        {
+            var key = Path.Combine(folder, id.ToString());
+            if (File.Exists(key + ".reject") || File.Exists(key + ".hold"))
+            {
+                using var payload = JsonDocument.Parse(message.Body);
+                if (payload.RootElement.GetProperty("workOrderId").GetString()?.StartsWith("WO-EVAL-", StringComparison.Ordinal) == true)
+                {
+                    if (File.Exists(key + ".reject"))
+                    {
+                        await channel.BasicNackAsync(message.DeliveryTag, false, false, ct);
+                        await File.WriteAllTextAsync($"/receipts/{id}.rejected", DateTime.UtcNow.ToString("O"), ct);
+                        return true;
+                    }
+                    var until = DateTime.UtcNow.AddSeconds(25);
+                    while (File.Exists(key + ".hold") && DateTime.UtcNow < until)
+                        await Task.Delay(100, ct);
+                }
+            }
+        }
         var committed = false;
         for (var attempt = 1; attempt <= 3; attempt++)
         {

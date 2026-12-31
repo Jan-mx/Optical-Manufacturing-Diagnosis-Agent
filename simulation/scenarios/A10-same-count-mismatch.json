@@ -4,10 +4,11 @@
   "seed": 51010,
   "workOrder": "WO-EVAL-A10",
   "productSN": "SN-EVAL-A10",
-  "population": 1,
+  "population": 2,
   "injections": [
     {
-      "type": "same_id_conflict"
+      "type": "sn_mismatch",
+      "pick": { "by": "sequence", "index": 1 }
     }
   ]
 }
