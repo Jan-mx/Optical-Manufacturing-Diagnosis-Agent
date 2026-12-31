@@ -39,7 +39,7 @@ function Initialize-SimEnvironment {
     }
     if (@($config.Values | Sort-Object -Unique).Count -ne $config.Count) { throw 'Use unique credentials in .env.' }
     # Only extend complete v0.1/v0.2 files. Never replace missing existing secrets.
-    if ($existing -and ($config.Count -notin 4,14,$keys.Count -or
+    if ($existing -and ($config.Count -notin 4,14,15,$keys.Count -or
             ($keys[0..($config.Count-1)] | Where-Object { !$config.ContainsKey($_) }))) {
         throw 'Incomplete credentials. Restore the .env matching this simulation.'
     }

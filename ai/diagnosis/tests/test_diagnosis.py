@@ -41,6 +41,7 @@ def demo(tmp_path, monkeypatch):
         return data
 
     monkeypatch.setattr(evidence, "read_api", load)
+    monkeypatch.setenv("DIAGNOSIS_KNOWLEDGE", "0")
     return data
 
 

@@ -8,6 +8,8 @@ import httpx
 from langgraph.graph import END, START, StateGraph
 
 from . import evidence, model, store
+from .rag import tools as knowledge_tools
+from .rag.service import Knowledge
 
 
 async def investigate(task_id, request):
@@ -46,9 +48,30 @@ async def investigate(task_id, request):
         result = await use("compare_production_records", "按产品与工艺访问核对差异")
         return {**state, "comparison": result}
 
+    async def consult(state):
+        """Knowledge is consulted only when the question or findings point at a cause."""
+        nonlocal calls
+        s, comparison = observation.snapshot, observation.comparison
+        wanted = bool(re.search(r"为什么|原因|排查|手册|标准|错误码|E\d{3}|怎么|如何|SOP|规程", question, re.I))
+        hints = {f["kind"] for f in state["comparison"]["findings"]}
+        wanted = wanted or bool(hints & {"unknown", "pending", "timeout_committed", "missing_parent"})
+        if not wanted or os.getenv("DIAGNOSIS_KNOWLEDGE") == "0":
+            return {**state, "knowledge": None}
+        codes = set(re.findall(r"(?<![A-Z0-9])E[0-9]{3,6}(?![A-Z0-9])", question, re.I))
+        device = ""
+        for test in s["tests"][:1]:
+            device = test.get("deviceId", "")
+        query = " ".join([question, *codes, device])
+        calls += 1
+        begin = time.monotonic()
+        result = await knowledge_tools.invoke(Knowledge(), "knowledge_search", query=query[:300])
+        store.step(task_id, "检索工业知识与适用标准", "knowledge_search", begin, call=calls, status="ok")
+        return {**state, "knowledge": result}
+
     async def verify(state):
         nonlocal target
         s, comparison = observation.snapshot, observation.comparison
+        knowledge = state.get("knowledge") or {}
         findings = [observation.verify(f) for f in state["comparison"]["findings"]
                     if f["eventId"] != "00000000-0000-0000-0000-000000000000"]
         tests = sorted(s["tests"], key=lambda t: t["testTime"], reverse=True)
@@ -95,7 +118,12 @@ async def investigate(task_id, request):
                     "testTime": t["testTime"]} for t in tests]
         return {"asOf": s["asOf"], "stationAt": s["stationAt"], "totals": totals, "summary": summary,
                 "warnings": list(dict.fromkeys(warnings)), "findings": findings, "records": records,
-                "quality": state["quality"]["records"], "received": state["tests"]["received"]}
+                "quality": state["quality"]["records"], "received": state["tests"]["received"],
+                "knowledge": {
+                    "status": knowledge.get("status"), "message": knowledge.get("message"),
+                    "indexVersion": knowledge.get("index_version"), "channels": knowledge.get("channels"),
+                    "hits": [{k: h.get(k) for k in ("chunk_id", "doc_id", "title", "version", "heading",
+                            "path", "source", "line_start", "line_end", "category", "score")} for h in knowledge.get("hits", [])]}}
 
     async def explain(report):
         mode, text = await model.summarize(report["totals"])
@@ -105,10 +133,11 @@ async def investigate(task_id, request):
     graph = StateGraph(dict)
     graph.add_node("collect", collect)
     graph.add_node("reconcile", reconcile)
+    graph.add_node("consult", consult)
     graph.add_node("verify", verify)
     graph.add_node("explain", explain)
-    for start, end in [(START, "collect"), ("collect", "reconcile"), ("reconcile", "verify"),
-                       ("verify", "explain"), ("explain", END)]:
+    for start, end in [(START, "collect"), ("collect", "reconcile"), ("reconcile", "consult"),
+                       ("consult", "verify"), ("verify", "explain"), ("explain", END)]:
         graph.add_edge(start, end)
     report = await graph.compile().ainvoke({})
     with store.connect() as db:
