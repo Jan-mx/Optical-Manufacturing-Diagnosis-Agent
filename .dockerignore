@@ -8,6 +8,11 @@
 !services/
 !services/Ingestion/
 !services/Ingestion/**
+!services/Delivery/
+!services/Delivery/**
+!shared/
+!shared/Contracts/
+!shared/Contracts/**
 !contracts/
 !contracts/test-event.v1.schema.json
 !contracts/examples/

@@ -1,16 +1,318 @@
 <Window x:Class="Optical.Manufacturing.Diagnosis.Station.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="光器件测试工位 · 模拟环境"
-        Width="720"
-        Height="460"
+        Width="1260"
+        Height="850"
         WindowStartupLocation="CenterScreen">
-  <Grid Background="#F6F3EC">
-    <StackPanel VerticalAlignment="Center" Margin="56">
-      <TextBlock Text="V0.1    /    模拟环境" Foreground="#A44916" FontWeight="SemiBold"/>
-      <TextBlock Text="光器件测试工位" FontSize="32" Margin="0,12"/>
-      <TextBlock Text="工位程序已启动。当前版本未连接仪器，尚不采集或上传测试数据。"
-                 TextWrapping="Wrap" FontSize="15" Foreground="#62594C"/>
-    </StackPanel>
+  <Window.Resources>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#F6F3EC"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#FFFDF7"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#D8CDBB"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#383226"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#6F665A"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#A44916"/>
+    <SolidColorBrush x:Key="AccentLightBrush" Color="#F7E7DB"/>
+    <SolidColorBrush x:Key="PassBrush" Color="#3C7A45"/>
+    <SolidColorBrush x:Key="FailBrush" Color="#A6382E"/>
+    <SolidColorBrush x:Key="PendingBrush" Color="#8A6A1F"/>
+    <SolidColorBrush x:Key="PendingSurfaceBrush" Color="#FBF4DC"/>
+    <SolidColorBrush x:Key="PassSurfaceBrush" Color="#E7F1E7"/>
+    <SolidColorBrush x:Key="FailSurfaceBrush" Color="#F8E3E0"/>
+    <Style x:Key="CardStyle" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="16"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+    </Style>
+    <Style x:Key="ValueText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+    </Style>
+    <Style x:Key="PrimaryButton" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Padding" Value="18,9"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" CornerRadius="4">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Margin="{TemplateBinding Padding}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#8C3D12"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" CornerRadius="4"
+                BorderBrush="{StaticResource AccentBrush}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Margin="{TemplateBinding Padding}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource AccentLightBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Input" TargetType="TextBox">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+      <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+    </Style>
+    <Style TargetType="DataGrid">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+      <Setter Property="HorizontalGridLinesBrush" Value="#EEE6D8"/>
+      <Setter Property="RowBackground" Value="Transparent"/>
+      <Setter Property="AlternatingRowBackground" Value="#FFFDF7"/>
+      <Setter Property="AutoGenerateColumns" Value="False"/>
+      <Setter Property="CanUserAddRows" Value="False"/>
+      <Setter Property="CanUserDeleteRows" Value="False"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="SelectionMode" Value="Single"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+  </Window.Resources>
+  <Grid Background="{StaticResource SurfaceBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Border Grid.Row="0" Background="#FFFDF7" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+      <DockPanel Margin="20,14">
+        <StackPanel Orientation="Horizontal">
+          <Border Background="{StaticResource AccentBrush}" CornerRadius="4" Width="36" Height="36">
+            <TextBlock Text="OM" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center"
+                VerticalAlignment="Center" FontSize="14"/>
+          </Border>
+          <StackPanel Margin="12,0,0,0">
+            <TextBlock Text="光器件测试工位" FontSize="20" FontWeight="Bold"
+                Foreground="{StaticResource TextBrush}"/>
+            <TextBlock Text="{Binding DeviceId, StringFormat=模拟设备 {0}}" FontSize="12"
+                Foreground="{StaticResource MutedBrush}"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Border Background="{StaticResource AccentLightBrush}" CornerRadius="4" Padding="12,6" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Margin="0,0,8,0" Fill="{Binding NetworkBrush}"/>
+              <TextBlock Text="{Binding NetworkState}" FontWeight="SemiBold"
+                  Foreground="{StaticResource AccentBrush}"/>
+            </StackPanel>
+          </Border>
+          <ComboBox SelectedIndex="{Binding Mode}" Width="128" Margin="0,0,10,0" VerticalContentAlignment="Center">
+            <ComboBoxItem>正常读数</ComboBoxItem>
+            <ComboBoxItem>通道 4 超限</ComboBoxItem>
+            <ComboBoxItem>缺少标准</ComboBoxItem>
+            <ComboBoxItem>缺少通道 8</ComboBoxItem>
+          </ComboBox>
+          <Button Content="{Binding NetworkAction}" Command="{Binding ToggleNetworkCommand}" Style="{StaticResource GhostButton}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1" Margin="20">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Grid Grid.Column="0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+              <TextBlock Text="工单与产品" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+              <StackPanel Orientation="Horizontal">
+                <StackPanel>
+                  <TextBlock Text="工单号" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                  <TextBox Text="{Binding WorkOrderId, UpdateSourceTrigger=PropertyChanged}"
+                      Width="200" Style="{StaticResource Input}"/>
+                </StackPanel>
+                <StackPanel Margin="12,0,0,0">
+                  <TextBlock Text="产品 SN" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                  <TextBox Text="{Binding ProductSN, UpdateSourceTrigger=PropertyChanged}"
+                      Width="200" Style="{StaticResource Input}"/>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+            <Button Grid.Column="1" Content="开始测试" Command="{Binding RunTestCommand}"
+                VerticalAlignment="Bottom" Style="{StaticResource PrimaryButton}"/>
+          </Grid>
+        </Border>
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock Text="最新判定" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Background="{Binding ResultBrush}"
+                  CornerRadius="4" Padding="18,10">
+                <TextBlock Text="{Binding CurrentResult}" FontSize="24" FontWeight="Bold" Foreground="White"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding CurrentEventId, StringFormat=事件 {0}}" Style="{StaticResource ValueText}"/>
+                <TextBlock Text="{Binding CurrentTime, StringFormat=测试时间 {0:yyyy-MM-dd HH:mm:ss}}"
+                    Style="{StaticResource ValueText}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock Text="8 通道读数" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <ItemsControl ItemsSource="{Binding CurrentReadings}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="2" Columns="4"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{Binding Background}" CornerRadius="4" Padding="12,10" Margin="0,0,10,10">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                      <TextBlock Text="{Binding ValueText}" FontSize="22" FontWeight="Bold"
+                          Foreground="{StaticResource TextBrush}" Margin="0,2"/>
+                      <TextBlock Text="{Binding ThresholdText}" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="测试历史" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <DataGrid ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistoryItem}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="时间" Binding="{Binding TestTime, StringFormat=HH:mm:ss}" Width="80"/>
+                <DataGridTextColumn Header="SN" Binding="{Binding ProductSN}" Width="120"/>
+                <DataGridTextColumn Header="结果" Binding="{Binding TestResult}" Width="70"/>
+                <DataGridTextColumn Header="复测" Binding="{Binding AttemptNo}" Width="60"/>
+                <DataGridTextColumn Header="引用前序" Binding="{Binding PreviousEventId}" Width="*"/>
+                <DataGridTextColumn Header="基础版本" Binding="{Binding BaseVersion}" Width="80"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+        </Border>
+      </Grid>
+      <Grid Grid.Column="1" Margin="12,0,0,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock Text="复测引用" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding RetestNotice}" TextWrapping="Wrap" FontSize="12"
+                Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+            <TextBlock Text="跨工位前序 UUID                         基础版本" FontSize="12"/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+              <TextBox Text="{Binding ManualPreviousEventId, UpdateSourceTrigger=PropertyChanged}"
+                  Width="260" Style="{StaticResource Input}"/>
+              <TextBox Text="{Binding ManualBaseVersion, UpdateSourceTrigger=PropertyChanged}"
+                  Width="70" Margin="8,0,0,0" Style="{StaticResource Input}"/>
+            </StackPanel>
+            <Button Content="选择前序复测" Command="{Binding StartRetestCommand}"
+                Margin="0,12,0,0" Style="{StaticResource PrimaryButton}"/>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock Text="上传队列" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <ItemsControl ItemsSource="{Binding QueueStates}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{Binding Surface}" CornerRadius="4" Padding="12,6" Margin="0,0,8,0">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="手动重试所选" Command="{Binding RetrySelectedCommand}" Margin="0,12,0,0"
+                Style="{StaticResource GhostButton}" HorizontalAlignment="Left"/>
+            <DataGrid ItemsSource="{Binding Queue}" SelectedItem="{Binding SelectedQueueItem}" Margin="0,12,0,0" Height="146">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="事件" Binding="{Binding EventId}" Width="*"/>
+                <DataGridTextColumn Header="状态" Binding="{Binding State}" Width="80"/>
+                <DataGridTextColumn Header="尝试" Binding="{Binding Attempts}" Width="50"/>
+                <DataGridTextColumn Header="错误" Binding="{Binding LastError}" Width="*"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="上传日志" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <ListBox ItemsSource="{Binding Logs}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,2">
+                    <TextBlock Text="{Binding Time, StringFormat=HH:mm:ss}" FontSize="11"
+                        Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"
+                        Foreground="{StaticResource TextBrush}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
   </Grid>
 </Window>

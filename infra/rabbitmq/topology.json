@@ -1,0 +1,92 @@
+{
+  "exchanges": [
+    {
+      "name": "omda.events",
+      "vhost": "omda",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "omda.dead",
+      "vhost": "omda",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "omda.mes",
+      "vhost": "omda",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "omda.dead",
+        "x-dead-letter-routing-key": "mes"
+      }
+    },
+    {
+      "name": "omda.mes.dead",
+      "vhost": "omda",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "omda.qms",
+      "vhost": "omda",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "omda.dead",
+        "x-dead-letter-routing-key": "qms"
+      }
+    },
+    {
+      "name": "omda.qms.dead",
+      "vhost": "omda",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "vhost": "omda",
+      "source": "omda.events",
+      "destination": "omda.mes",
+      "destination_type": "queue",
+      "routing_key": "mes",
+      "arguments": {}
+    },
+    {
+      "vhost": "omda",
+      "source": "omda.dead",
+      "destination": "omda.mes.dead",
+      "destination_type": "queue",
+      "routing_key": "mes",
+      "arguments": {}
+    },
+    {
+      "vhost": "omda",
+      "source": "omda.events",
+      "destination": "omda.qms",
+      "destination_type": "queue",
+      "routing_key": "qms",
+      "arguments": {}
+    },
+    {
+      "vhost": "omda",
+      "source": "omda.dead",
+      "destination": "omda.qms.dead",
+      "destination_type": "queue",
+      "routing_key": "qms",
+      "arguments": {}
+    }
+  ]
+}

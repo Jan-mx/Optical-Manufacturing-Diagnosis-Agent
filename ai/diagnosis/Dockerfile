@@ -13,6 +13,7 @@ COPY ai/diagnosis/src ./src
 RUN uv sync --frozen --no-dev --no-editable \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+    && install -d -o app -g app /state \
     && rm /usr/local/bin/uv
 
 USER app

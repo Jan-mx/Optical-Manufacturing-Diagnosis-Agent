@@ -5,6 +5,7 @@ try {
     dotnet restore Optical.slnx --locked-mode
     dotnet build Optical.slnx -c Release --no-restore
     dotnet test Optical.slnx -c Release --no-build
+    dotnet run --project tests/Station.Smoke -c Release --no-build
     if (!(Test-Path -LiteralPath (Join-Path $root 'ai/diagnosis/uv.lock'))) {
         throw 'Missing ai/diagnosis/uv.lock.'
     }
