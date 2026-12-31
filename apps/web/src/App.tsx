@@ -231,7 +231,7 @@ export default function App() {
       <button className="scope-switch" onClick={()=>{setEvalMode(v=>!v);setKnowledgeMode(false);}}>
         <FlaskConical size={16}/>{evalMode ? "返回生产排障" : "故障评测"}
       </button>
-      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.5</span>
+      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.5.1</span>
     </header>
     {knowledgeMode && <Knowledge onBack={()=>setKnowledgeMode(false)}/>}
     {evalMode && <Evaluation/>}

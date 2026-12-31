@@ -6,20 +6,10 @@
   "productSN": "SN-EVAL-A01",
   "population": 97,
   "injections": [
-    {
-      "type": "retest_pass"
-    },
-    {
-      "type": "retest_pass"
-    },
-    {
-      "type": "retest_pass"
-    },
-    {
-      "type": "withhold"
-    },
-    {
-      "type": "withhold"
-    }
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 1 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 2 } },
+    { "type": "retest_pass", "pick": { "by": "sequence", "index": 3 } },
+    { "type": "withhold", "pick": { "by": "sequence", "index": 96 } },
+    { "type": "withhold", "pick": { "by": "sequence", "index": 97 } }
   ]
 }

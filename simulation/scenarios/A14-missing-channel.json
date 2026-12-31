@@ -8,6 +8,7 @@
   "injections": [
     {
       "type": "missing_channel",
+      "pick": { "by": "sequence", "index": 1 },
       "channel": 8
     }
   ]

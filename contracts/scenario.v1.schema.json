@@ -22,8 +22,20 @@
         "properties": {
           "type": { "enum": ["retest_pass", "retest_fail", "same_id_conflict", "duplicate_delivery",
                              "stale_version", "offline_fork", "unapproved_retest", "missing_channel",
-                             "withhold"] },
-          "channel": { "type": "integer", "minimum": 1, "maximum": 8 }
+                             "withhold", "timeout_committed", "consumer_dead", "standard_change",
+                             "sn_mismatch", "error_code_vendor", "unauthorized_query",
+                             "queue_unavailable", "after_cutoff"] },
+          "errorCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{1,15}$" },
+          "channel": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "pick": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["by", "index"],
+            "properties": {
+              "by": { "enum": ["sequence"] },
+              "index": { "type": "integer", "minimum": 1 }
+            }
+          }
         }
       }
     }

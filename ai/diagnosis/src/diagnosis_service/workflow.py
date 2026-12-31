@@ -104,7 +104,7 @@ async def investigate(task_id, request):
         if state["quality"]["records"] is None:
             warnings.append("QMS_UNAVAILABLE")
         mes_count = totals["mesEffective"]
-        seen = "接入记录" if source == "live" else "工位测试"
+        seen = "接入记录" if source == "live" and not s.get("stationAt") else "工位测试"
         summary = f"{seen} {totals['tests']} 次，按产品、工序和过站次数归并后应核对 {totals['keys']} 条结果。"
         if mes_count is None:
             summary += "MES 来源不可用，无法判断匹配数量。"

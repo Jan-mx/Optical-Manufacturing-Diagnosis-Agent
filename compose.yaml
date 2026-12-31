@@ -111,7 +111,11 @@ services:
 
   mes:
     <<: *delivery
+    volumes:
+      - sim_controls:/controls:ro
+      - sim_receipts:/receipts
     environment:
+      SIM_CONTROLS: /controls
       ROLE: mes
       DATABASE: Host=postgres;Database=omda_mes;Username=omda_mes;Password=${MES_PASSWORD:?}
       AMQP_URI: amqp://omda_mes:${MES_MQ_PASSWORD:?}@rabbitmq:5672/omda
@@ -127,7 +131,11 @@ services:
 
   ingestion:
     networks: [default, data]
+    volumes:
+      - sim_station:/station:ro
+      - sim_receipts:/receipts:ro
     environment:
+      SIM_SNAPSHOT_DIR: /station
       DATABASE: Host=postgres;Database=omda_intake;Username=omda_intake;Password=${INTAKE_PASSWORD:?}
       STATION_ONE_TOKEN: ${STATION_ONE_TOKEN:?}
       STATION_TWO_TOKEN: ${STATION_TWO_TOKEN:?}
@@ -160,6 +168,17 @@ services:
     entrypoint: ["python", "-m", "diagnosis_service.rag.admin"]
     command: ["build"]
 
+  sim-init:
+    image: omda-sim-diagnosis:local
+    profiles: [tools]
+    network_mode: none
+    user: "0:0"
+    volumes:
+      - sim_station:/station
+      - sim_controls:/controls
+      - sim_receipts:/receipts
+    entrypoint: [sh, -ec, "chown 10001:10001 /station /controls && chown 1654:1654 /receipts"]
+
   eval:
     image: omda-sim-diagnosis:local
     profiles: [tools]
@@ -178,7 +197,13 @@ services:
       DIAGNOSIS_URL: http://diagnosis:8080
       SCENARIO_DIR: /app/simulation/scenarios
       CONTRACT_DIR: /app/contracts
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
     volumes:
+      - sim_station:/station
+      - sim_controls:/controls
+      - sim_receipts:/receipts:ro
       - ./simulation:/app/simulation:ro
       - ./contracts:/app/contracts:ro
     entrypoint: ["python", "-m", "simulation.runner"]
@@ -223,6 +248,9 @@ networks:
     internal: true
 
 volumes:
+  sim_station:
+  sim_controls:
+  sim_receipts:
   diagnosis_state:
   pgdata:
   mqdata:

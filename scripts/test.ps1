@@ -10,6 +10,7 @@ try {
         throw 'Missing ai/diagnosis/uv.lock.'
     }
     uv run --directory ai/diagnosis --locked --python 3.11 pytest -q
+    uv run --project ai/diagnosis --locked --python 3.11 python -m pytest simulation -q
     if (!(Test-Path -LiteralPath (Join-Path $root 'apps/web/package-lock.json'))) {
         throw 'Missing apps/web/package-lock.json.'
     }

@@ -14,7 +14,7 @@ DEMO = "CWDM-0808"
 BASE = "http://ingestion:8080/api/v1/investigations"
 ORDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 KINDS = {"pending", "unknown", "timeout_committed", "extra", "mismatch", "disputed",
-         "missing_parent", "retest", "id_conflict", "review"}
+         "missing_parent", "retest", "id_conflict", "review", "mes_dead_letter", "late_arrival", "standard_changed"}
 
 
 async def read_api(path: str):
@@ -56,6 +56,10 @@ class Evidence:
         self.tests = {r["eventId"]: r for r in s["tests"]}
         self.mes = {r["eventId"]: r for r in s["mes"] or []}
         self.queue = {r["eventId"]: r for r in s["queue"]}
+        for row in self.queue.values():
+            if row.get("state") not in {"pending", "sent", "accepted", "failed", "unknown", "uploaded", "timeout", "sending", "acked", "attempted"}:
+                row["state"] = "unknown"
+                s["warnings"].append("UNTRUSTED_QUEUE_STATE")
         if len(self.tests) != c["tests"] or any(len(t["readings"]) != 8 for t in self.tests.values()):
             raise ValueError("Incomplete test evidence")
         if s["mes"] is None and (c["matched"] is not None or c["mesEffective"] is not None):
@@ -121,6 +125,14 @@ class Evidence:
         if actual and actual not in self.mes:
             raise ValueError("Unverified MES link")
         queue = detail["queue"] or {}
+        if kind == "mes_dead_letter" and not (finding["eventId"] in (self.snapshot.get("mesRejected") or [])
+                                               and detail["quality"] and not detail["mes"]):
+            raise ValueError("Unverified consumer failure")
+        if kind == "late_arrival" and not (finding["eventId"] in (self.snapshot.get("previousMissing") or [])
+                                            and detail["mes"]):
+            raise ValueError("Unverified late arrival")
+        if kind == "standard_changed" and not self.snapshot.get("change"):
+            raise ValueError("Missing rule history")
         if kind == "pending" and not (detail["queueFresh"] and queue.get("state") == "pending"
                 and queue.get("attempts") == 0 and detail["received"] is False
                 and detail["mesAvailable"] and not detail["mes"]):

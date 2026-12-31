@@ -10,7 +10,8 @@ public sealed record MesFact(Guid EventId, string ProductSN, string ProcessCode,
     string Status, long? ServerVersion);
 public sealed record QueueFact(Guid EventId, string State, int Attempts, bool TimedOut);
 public sealed record Snapshot(string WorkOrderId, DateTime AsOf, DateTime? StationAt, bool StationComplete,
-    TestFact[] Tests, Guid[]? Received, QueueFact[] Queue, MesFact[]? Mes, Guid[]? Quality, string[] Warnings);
+    TestFact[] Tests, Guid[]? Received, QueueFact[] Queue, MesFact[]? Mes, Guid[]? Quality, string[] Warnings,
+    Guid[]? MesRejected = null, Guid[]? PreviousMissing = null, RuleChange? Change = null);
 public sealed record Finding(string Kind, string Level, string ProductSN, Guid EventId, string Summary,
     string NextStep, Guid? ActualEventId = null);
 public sealed record Comparison(int Tests, int Keys, int Retests, int? Matched, int? MesEffective,

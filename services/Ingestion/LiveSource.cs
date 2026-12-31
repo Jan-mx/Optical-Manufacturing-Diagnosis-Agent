@@ -78,7 +78,7 @@ public static class LiveSource
         if (tests.Result.Value.Length == 0)
             throw new KeyNotFoundException("UNKNOWN_WORK_ORDER");
 
-        return new Snapshot(
+        var snapshot = new Snapshot(
             order,
             cutoff,
             StationAt: null,
@@ -90,6 +90,7 @@ public static class LiveSource
             Quality: qms.Result.Warnings.Length == 0 ? qms.Result.Value : null,
             Warnings: [.. tests.Result.Warnings,
                 .. mes.Result.Warnings, .. qms.Result.Warnings]);
+        return await StationObservation.Attach(snapshot, config["SIM_SNAPSHOT_DIR"], ct);
     }
 
     private static async Task<ReaderResult<TestFact[]>> ReadTestsAsync(

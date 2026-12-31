@@ -7,7 +7,8 @@
   "population": 1,
   "injections": [
     {
-      "type": "retest_pass"
+      "type": "after_cutoff",
+      "pick": { "by": "sequence", "index": 1 }
     }
   ]
 }

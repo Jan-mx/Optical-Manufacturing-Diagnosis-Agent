@@ -6,11 +6,6 @@
   "productSN": "SN-EVAL-A09",
   "population": 1,
   "injections": [
-    {
-      "type": "retest_fail"
-    },
-    {
-      "type": "retest_pass"
-    }
+    { "type": "standard_change", "pick": { "by": "sequence", "index": 1 } }
   ]
 }

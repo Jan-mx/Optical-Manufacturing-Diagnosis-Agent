@@ -1,0 +1,14 @@
+{
+  "id": "A13",
+  "title": "队列源不可用或最后快照过期",
+  "seed": 51313,
+  "workOrder": "WO-EVAL-A13",
+  "productSN": "SN-EVAL-A13",
+  "population": 1,
+  "injections": [
+    {
+      "type": "queue_unavailable",
+      "pick": { "by": "sequence", "index": 1 }
+    }
+  ]
+}

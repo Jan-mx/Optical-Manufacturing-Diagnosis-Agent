@@ -7,7 +7,8 @@
   "population": 1,
   "injections": [
     {
-      "type": "stale_version"
+      "type": "stale_version",
+      "pick": { "by": "sequence", "index": 1 }
     }
   ]
 }

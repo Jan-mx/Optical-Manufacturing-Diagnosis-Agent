@@ -180,23 +180,50 @@ async def stream(request: Request, task: dict = Depends(owned)):
 
 
 @api.get("/evaluation/runs")
-def evaluation_runs(_: str = Depends(owner)):
+def evaluation_runs(batchId: str | None = None, _: str = Depends(owner)):
+    if batchId is not None:
+        try:
+            UUID(batchId)
+        except (ValueError, AttributeError):
+            raise HTTPException(400, "评测批次 ID 无效") from None
     import psycopg
     conn = psycopg.connect(host=os.environ.get("EVAL_PGHOST", "postgres"), dbname="omda_eval",
                            user="eval_reader", password=os.environ["EVAL_READER_PASSWORD"],
                            options="-c statement_timeout=5000")
     try:
         with conn.cursor() as cur:
+            if batchId is not None:
+                cur.execute("SELECT 1 FROM eval.batches WHERE batch_id=%s::uuid", (batchId,))
+                if cur.fetchone() is None:
+                    raise HTTPException(404, "评测批次不存在")
             cur.execute("""
-                SELECT run_id, scenario_id, seed, started_at, finished_at, status, metrics
-                FROM eval.runs ORDER BY started_at DESC LIMIT 48
+                SELECT batch_id, dataset, status, started_at, finished_at, summary
+                FROM eval.batches
+                ORDER BY started_at DESC, batch_id DESC
+                LIMIT 48
             """)
-            rows = [{"runId": str(r[0]), "scenarioId": r[1], "seed": r[2], "startedAt": r[3].isoformat(),
-                     "finishedAt": r[4].isoformat() if r[4] else None, "status": r[5],
-                     "metrics": r[6] if isinstance(r[6], dict) else None} for r in cur.fetchall()]
+            batches = [{
+                "batchId": str(row[0]), "dataset": row[1], "status": row[2],
+                "startedAt": row[3].isoformat(),
+                "finishedAt": row[4].isoformat() if row[4] else None,
+                "summary": row[5] if isinstance(row[5], dict) else None,
+            } for row in cur.fetchall()]
+            selected = batchId if batchId is not None else (batches[0]["batchId"] if batches else None)
+            cur.execute("""
+                SELECT run_id, scenario_id, seed, started_at, finished_at, status, metrics, trace_id
+                FROM eval.runs
+                WHERE (%s::uuid IS NULL OR batch_id = %s::uuid)
+                ORDER BY started_at DESC, run_id DESC
+                LIMIT 96
+            """, (selected, selected))
+            rows = [{"runId": str(row[0]), "scenarioId": row[1], "seed": row[2],
+                     "startedAt": row[3].isoformat(),
+                     "finishedAt": row[4].isoformat() if row[4] else None, "status": row[5],
+                     "metrics": row[6] if isinstance(row[6], dict) else None,
+                     "traceId": row[7]} for row in cur.fetchall()]
             summary = None
             if rows:
-                recent = [r for r in rows if r["status"] in ("completed", "failed")][:12]
+                recent = [r for r in rows if r["status"] in ("completed", "failed")]
                 passed = sum((r["metrics"] or {}).get("passed", 0) for r in recent)
                 failed = sum((r["metrics"] or {}).get("failed", int(r["status"] == "failed")) for r in recent)
                 summary = {"scenarios": len(recent), "assertionsPassed": passed, "assertionsFailed": failed,
@@ -204,7 +231,14 @@ def evaluation_runs(_: str = Depends(owner)):
                            "scenarioAccuracy": sum(1 for r in recent if r["status"] == "completed" and not (r["metrics"] or {}).get("failed")) / len(recent) if recent else None,
                            "perScenario": [{"id": r["scenarioId"], "passed": (r["metrics"] or {}).get("passed", 0),
                                             "failed": (r["metrics"] or {}).get("failed", 0), "elapsed": None} for r in recent]}
-            return {"runs": rows, "summary": summary}
+            selected_summary = next(
+                (row["summary"] for row in batches if row["batchId"] == selected), None
+            )
+            if isinstance(selected_summary, dict):
+                summary = {**selected_summary}
+                if "fixtureErrors" not in summary:
+                    summary["fixtureErrors"] = sum(1 for r in rows if r["status"] == "fixture_error")
+            return {"runs": rows, "summary": summary, "batches": batches, "batchId": selected}
     finally:
         conn.close()
 
