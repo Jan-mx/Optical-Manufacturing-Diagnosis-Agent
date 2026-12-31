@@ -144,6 +144,15 @@
             <ComboBoxItem>缺少通道 8</ComboBoxItem>
           </ComboBox>
           <Button Content="{Binding NetworkAction}" Command="{Binding ToggleNetworkCommand}" Style="{StaticResource GhostButton}"/>
+          <Border Background="{StaticResource AccentLightBrush}" CornerRadius="4" Padding="12,6" Margin="10,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Margin="0,0,8,0" Fill="{Binding InstrumentStateBrush}"/>
+              <TextBlock Text="{Binding InstrumentStateText}" FontWeight="SemiBold"
+                  Foreground="{StaticResource AccentBrush}"/>
+            </StackPanel>
+          </Border>
+          <Button Content="切换仪器" Command="{Binding CycleInstrumentCommand}" Margin="10,0,0,0"
+              Style="{StaticResource GhostButton}"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -152,11 +161,13 @@
         <ColumnDefinition Width="2*"/>
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
-      <Grid Grid.Column="0">
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+      <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
           <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Border Grid.Row="0" Style="{StaticResource CardStyle}">
@@ -204,6 +215,52 @@
             </Grid>
           </StackPanel>
         </Border>
+        <Border Grid.Row="3" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock Text="批量生成" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal">
+              <StackPanel>
+                <TextBlock Text="数量" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding BatchCount, UpdateSourceTrigger=PropertyChanged}" Width="100"
+                    Style="{StaticResource Input}"/>
+              </StackPanel>
+              <StackPanel Margin="12,0,0,0">
+                <TextBlock Text="失败率" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding BatchFailRate, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                    Style="{StaticResource Input}"/>
+              </StackPanel>
+              <StackPanel Margin="12,0,0,0">
+                <TextBlock Text="工单前缀" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding BatchWorkOrderPrefix, UpdateSourceTrigger=PropertyChanged}" Width="140"
+                    Style="{StaticResource Input}"/>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button Content="开始批量" Command="{Binding GenerateBatchCommand}" Style="{StaticResource PrimaryButton}"/>
+              <Button Content="取消" Command="{Binding CancelBatchCommand}" Margin="10,0,0,0"
+                  Style="{StaticResource GhostButton}" IsEnabled="{Binding IsGenerating}"/>
+            </StackPanel>
+            <ProgressBar Height="6" Minimum="0" Value="{Binding BatchProgressValue, Mode=OneWay}"
+                Maximum="{Binding BatchCount}" Margin="0,12,0,0"/>
+            <TextBlock Text="{Binding BatchProgressValue, StringFormat=已完成 {0} 条}" FontSize="12"
+                Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+            <TextBlock Text="历史查询" Style="{StaticResource SectionTitle}" Margin="0,14,0,8"/>
+            <StackPanel Orientation="Horizontal">
+              <StackPanel>
+                <TextBlock Text="产品 SN" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding HistorySearchSN, UpdateSourceTrigger=PropertyChanged}" Width="180"
+                    Style="{StaticResource Input}"/>
+              </StackPanel>
+              <StackPanel Margin="12,0,0,0">
+                <TextBlock Text="工单号" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding HistorySearchOrder, UpdateSourceTrigger=PropertyChanged}" Width="180"
+                    Style="{StaticResource Input}"/>
+              </StackPanel>
+              <Button Content="查询" Command="{Binding SearchHistoryCommand}" Margin="12,0,0,0"
+                  VerticalAlignment="Bottom" Style="{StaticResource PrimaryButton}"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
         <Border Grid.Row="2" Style="{StaticResource CardStyle}">
           <StackPanel>
             <TextBlock Text="8 通道读数" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
@@ -228,10 +285,10 @@
             </ItemsControl>
           </StackPanel>
         </Border>
-        <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0">
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}" Margin="0">
           <DockPanel>
             <TextBlock DockPanel.Dock="Top" Text="测试历史" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
-            <DataGrid ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistoryItem}">
+            <DataGrid Height="240" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistoryItem}">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="时间" Binding="{Binding TestTime, StringFormat=HH:mm:ss}" Width="80"/>
                 <DataGridTextColumn Header="SN" Binding="{Binding ProductSN}" Width="120"/>
@@ -244,6 +301,7 @@
           </DockPanel>
         </Border>
       </Grid>
+      </ScrollViewer>
       <Grid Grid.Column="1" Margin="12,0,0,0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>

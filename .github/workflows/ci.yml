@@ -39,6 +39,10 @@ jobs:
       - run: ./scripts/test-env.ps1
       - run: ./scripts/verify.ps1
       - run: ./scripts/test-flow.ps1
+      - run: ./scripts/test-device.ps1
+      - run: ./scripts/test-trace.ps1 -SkipFlowTest
+      - run: ./scripts/test-rules.ps1
+      - run: ./scripts/test-management.ps1
       - run: ./scripts/test-diagnosis.ps1
       - run: ./scripts/test-knowledge.ps1
       - run: ./scripts/eval.ps1

@@ -17,7 +17,8 @@ internal static class StationAccess
 
     internal static string? Authenticate(HttpContext context) =>
         HasToken(context, "STATION_ONE_TOKEN") ? "SIM-01" :
-        HasToken(context, "STATION_TWO_TOKEN") ? "SIM-02" : null;
+        HasToken(context, "STATION_TWO_TOKEN") ? "SIM-02" :
+        HasToken(context, "STATION_THREE_TOKEN") ? "SIM-03" : null;
 }
 
 internal static class Timeline

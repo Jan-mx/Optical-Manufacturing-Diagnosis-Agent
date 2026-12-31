@@ -42,7 +42,8 @@ function Initialize-SimEnvironment {
     $secrets = $config.GetEnumerator() | Where-Object { $_.Key -notin $optional }
     if (@($secrets.Value | Sort-Object -Unique).Count -ne @($secrets).Count) { throw 'Use unique credentials in .env.' }
     foreach ($entry in $secrets) {
-        if ($entry.Value -cnotmatch '^[a-zA-Z0-9]{32,64}$') { throw "Invalid credential $($entry.Key)." }
+        $pattern = if ($entry.Key -eq 'MGMT_ADMIN_PASSWORD') { '^[a-zA-Z0-9_.!@-]{12,128}$' } else { '^[a-zA-Z0-9]{32,64}$' }
+        if ($entry.Value -cnotmatch $pattern) { throw "Invalid credential $($entry.Key)." }
     }
     if ($config['KB_CLOUD'] -eq '1') {
         foreach ($key in 'KB_API_KEY','KB_EMBED_URL','KB_RERANK_URL') {
@@ -53,7 +54,7 @@ function Initialize-SimEnvironment {
         }
     }
     # Only extend complete v0.1/v0.2 files. Never replace missing existing secrets.
-    if ($existing -and @($secrets).Count -notin 4,14,15,18,19,20) {
+    if ($existing -and @($secrets).Count -notin 4,14,15,18,19,20,24) {
         throw 'Incomplete credentials. Restore the .env matching this simulation.'
     }
     foreach ($key in $keys) {

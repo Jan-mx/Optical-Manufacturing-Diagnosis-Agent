@@ -16,7 +16,7 @@ public static class LiveSource
     private const int MaxEvents = 500;
     private const int MaxReadingsPerEvent = 8;
 
-    private sealed record ReaderResult<T>(T Value, string[] Warnings, bool NotFound = false);
+    internal sealed record ReaderResult<T>(T Value, string[] Warnings, bool NotFound = false);
 
     private sealed record DeliveryDocument(
         Guid EventId,
@@ -102,7 +102,7 @@ public static class LiveSource
                    (e.payload->>'previousEventId')::uuid,
                    (e.payload->>'baseVersion')::numeric::bigint,
                    e.payload->>'testResult', e.payload->>'testTime', e.payload->>'deviceId',
-                   e.payload->>'ruleVersion', c.item->>'value'
+                   e.payload->>'ruleVersion', c.item->>'value', (e.payload->>'attemptNo')::int
             FROM intake.events e
             CROSS JOIN jsonb_array_elements(e.payload->'channels')
                 WITH ORDINALITY AS c(item, ordinal)
@@ -131,7 +131,7 @@ public static class LiveSource
                     id, reader.GetString(1), reader.GetString(2), reader.GetInt32(3),
                     reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetInt64(5),
                     reader.GetString(6), ParseUtc(reader.GetString(7)), reader.GetString(8),
-                    reader.GetString(9)));
+                    reader.GetString(9),reader.GetInt32(11)));
             }
 
             events[^1].AddReading(reader.GetString(10));
@@ -140,7 +140,7 @@ public static class LiveSource
         return new([.. events.Select(row => row.Build())], []);
     }
 
-    private static async Task<ReaderResult<MesFact[]>> ReadMesAsync(
+    internal static async Task<ReaderResult<MesFact[]>> ReadMesAsync(
         string order, DateTime cutoff, IHttpClientFactory http, IConfiguration config,
         CancellationToken caller, CancellationToken ct)
     {
@@ -220,7 +220,7 @@ public static class LiveSource
     private sealed class TestEventBuilder(
         Guid eventId, string productSN, string processCode, int routeVisit,
         Guid? previousEventId, long baseVersion, string testResult, DateTime testTime,
-        string deviceId, string ruleVersion)
+        string deviceId, string ruleVersion, int attemptNo)
     {
         private readonly List<string> readings = [];
 
@@ -235,7 +235,7 @@ public static class LiveSource
 
         public TestFact Build() => readings.Count == MaxReadingsPerEvent
             ? new(EventId, productSN, processCode, routeVisit, previousEventId, baseVersion,
-                testResult, testTime, deviceId, ruleVersion, [.. readings])
+                testResult, testTime, deviceId, ruleVersion, [.. readings], attemptNo)
             : throw new InvalidDataException("TEST_DETAIL_INCOMPLETE");
     }
 }

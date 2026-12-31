@@ -10,13 +10,13 @@ Write-Host 'Running database migrations...'
 Invoke-SimCompose run --rm --no-deps migrate
 if (!$InfrastructureOnly) {
     Write-Host 'Building application images...'
-    Invoke-SimCompose build publisher ingestion diagnosis web
+    Invoke-SimCompose build publisher ingestion diagnosis web management
     Invoke-SimCompose run --rm --no-deps sim-init
     Write-Host 'Building knowledge index...'
     Invoke-SimCompose run --rm --no-deps kb-migrate
     Invoke-SimCompose run --rm --no-deps kb-index
-    Invoke-SimCompose up -d --no-build --wait --wait-timeout 150 publisher mes qms ingestion diagnosis web
-    foreach ($port in 5180..5182) {
+    Invoke-SimCompose up -d --no-build --wait --wait-timeout 150 publisher mes qms ingestion diagnosis web management
+    foreach ($port in 5180..5183) {
         $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/health" -TimeoutSec 10
         if ($response.StatusCode -ne 200) { throw "Health check failed on $port" }
     }

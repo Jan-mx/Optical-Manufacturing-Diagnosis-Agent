@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
@@ -24,7 +25,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         var device = Environment.GetEnvironmentVariable("OMDA_DEVICE") ?? "SIM-01";
-        if (device is not ("SIM-01" or "SIM-02")) throw new InvalidOperationException("未知模拟设备");
+        if (device is not ("SIM-01" or "SIM-02" or "SIM-03")) throw new InvalidOperationException("未知模拟设备");
         var guard = new Mutex(true, $"Local\\OMDA-{device}", out var acquired);
         if (!acquired)
         {
@@ -47,7 +48,10 @@ public sealed partial class MainViewModel : ObservableObject
         BaseAddress = new Uri("http://127.0.0.1:5180/"), Timeout = TimeSpan.FromSeconds(6)
     };
     private readonly CancellationTokenSource shutdown = new();
+    private CancellationTokenSource batchCancellation = new();
     private readonly string? token = Environment.GetEnvironmentVariable("OMDA_TOKEN");
+    private string instrumentState = "connected";
+    private int localSequence;
     public string DeviceId { get; }
     public ObservableCollection<TestEvent> History { get; } = [];
     public ObservableCollection<LogEntry> Logs { get; } = [];
@@ -63,6 +67,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private object[] currentReadings = [];
     [ObservableProperty] private int mode;
     [ObservableProperty] private bool offline;
+    [ObservableProperty] private bool isGenerating;
+    [ObservableProperty] private int batchProgressValue;
+    [ObservableProperty] private string batchCount = "200";
+    [ObservableProperty] private string batchFailRate = "0.1";
+    [ObservableProperty] private string batchWorkOrderPrefix = "WO-BATCH";
+    [ObservableProperty] private string historySearchSN = "";
+    [ObservableProperty] private string historySearchOrder = "";
     public string NetworkState => Offline ? "离线" : "允许上传";
     public Brush NetworkBrush => Offline ? Brushes.Firebrick : Brushes.SeaGreen;
     public string NetworkAction => Offline ? "恢复联网" : "模拟断网";
@@ -83,6 +94,7 @@ public sealed partial class MainViewModel : ObservableObject
         store = new StationQueue(simulationDb ?? path);
         Refresh();
         foreach (var row in Queue) History.Add(row.Payload.Deserialize<TestEvent>()!);
+        localSequence = History.Select(e => e.LocalSequence).DefaultIfEmpty().Max();
         SelectedHistoryItem = History.FirstOrDefault();
         Offline = Environment.GetEnvironmentVariable("OMDA_OFFLINE") == "1" || string.IsNullOrEmpty(token);
         if (string.IsNullOrEmpty(token)) Log("未配置工位凭据，仅保存本地测试。");
@@ -107,7 +119,127 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(name);
     }
 
-    [RelayCommand] private void RunTest() => Measure(null, 0, 1);
+    [RelayCommand] private void RunTest()
+    {
+        if (instrumentState != "connected") { Log("仪器状态异常，拒绝本次测量。"); return; }
+        Measure(null, 0, 1);
+    }
+
+    public string InstrumentState
+    {
+        get => instrumentState;
+        set
+        {
+            if (SetProperty(ref instrumentState, value))
+            {
+                OnPropertyChanged(nameof(InstrumentStateText));
+                OnPropertyChanged(nameof(InstrumentStateBrush));
+            }
+        }
+    }
+
+    public string InstrumentStateText => instrumentState switch
+    {
+        "connected" => "已连接",
+        "disconnected" => "已断开",
+        _ => "超时"
+    };
+
+    public Brush InstrumentStateBrush => instrumentState switch
+    {
+        "connected" => Brushes.SeaGreen,
+        "disconnected" => Brushes.Firebrick,
+        _ => Brushes.DarkGoldenrod
+    };
+
+    [RelayCommand] private void CycleInstrument() => InstrumentState = instrumentState switch
+    {
+        "connected" => "disconnected",
+        "disconnected" => "timeout",
+        _ => "connected"
+    };
+
+    [RelayCommand]
+    private async Task GenerateBatchAsync()
+    {
+        if (IsGenerating) return;
+        if (InstrumentState != "connected") { Log("仪器状态异常，无法开始批量测量。"); return; }
+        if (!int.TryParse(BatchCount, out var count) || count is < 1 or > 5000
+            || !double.TryParse(BatchFailRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var failRate)
+            || !double.IsFinite(failRate) || failRate is < 0 or > 1)
+        {
+            Log("数量需为 1–5000，失败率需为 0–1。");
+            return;
+        }
+
+        IsGenerating = true;
+        BatchProgressValue = 0;
+        batchCancellation.Dispose();
+        batchCancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        var progress = new Progress<int>(value => BatchProgressValue = value);
+        var prefix = string.IsNullOrWhiteSpace(BatchWorkOrderPrefix) ? "WO-101" : BatchWorkOrderPrefix.Trim();
+        try
+        {
+            var offline = Offline;
+            var batch = Guid.NewGuid().ToString("N")[..8];
+            await Task.Run(() =>
+            {
+                for (var completed = 0; completed < count; completed++)
+                {
+                    batchCancellation.Token.ThrowIfCancellationRequested();
+                    var sequence = Interlocked.Increment(ref localSequence);
+                    var order = count <= 500 ? prefix : $"{prefix}-{batch}-{completed/500+1:D2}";
+                    var simulation = Simulator.Run(new SimulationOptions(
+                        DeviceId, order, $"SN-{batch}-{completed + 1:D5}", null, 0, 1,
+                        offline, sequence,
+                        failRate > 0 && Random.Shared.NextDouble() < failRate
+                            ? SimulationMode.HighLoss
+                            : SimulationMode.Normal));
+
+                    store.Enqueue(JsonSerializer.SerializeToElement(simulation.Event), simulation.RuleSnapshot);
+                    if ((completed + 1) % 200 == 0 || completed + 1 == count)
+                    {
+                        ((IProgress<int>)progress).Report(completed + 1);
+                    }
+                }
+            }, batchCancellation.Token);
+
+            Log($"批量生成 {count} 条完成。");
+            Refresh();
+        }
+        catch (OperationCanceledException)
+        {
+            Log($"批量生成已取消 · 已生成 {BatchProgressValue} 条。");
+            Refresh();
+        }
+        catch (Exception e)
+        {
+            Log($"批量生成失败 · {e.GetType().Name}");
+            Refresh();
+        }
+        finally
+        {
+            IsGenerating = false;
+            History.Clear();
+            foreach (var row in Queue.Take(200)) History.Add(row.Payload.Deserialize<TestEvent>()!);
+        }
+    }
+
+    [RelayCommand] private void CancelBatch() => batchCancellation.Cancel();
+
+    [RelayCommand]
+    private void SearchHistory()
+    {
+        try
+        {
+            var rows = store.SearchHistory(HistorySearchSN, HistorySearchOrder, 200);
+            History.Clear();
+            foreach (var row in rows.Reverse()) History.Insert(0, row.Payload.Deserialize<TestEvent>()!);
+            Log($"历史查询完成 · {rows.Count} 条。");
+        }
+        catch (ArgumentException) { Log("请输入产品 SN 或工单号。"); }
+        catch (Exception e) { Log($"历史查询失败 · {e.GetType().Name}"); }
+    }
 
     [RelayCommand]
     private void StartRetest()
@@ -127,10 +259,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            var sequence = History.FirstOrDefault()?.LocalSequence ?? 0;
+            if (IsGenerating || InstrumentState != "connected") { Log("请等待批量结束并确认仪器已连接。"); return; }
             var test = Simulator.Run(new(DeviceId, WorkOrderId.Trim(), ProductSN.Trim(), previous, basis,
-                attempt, Offline, checked(sequence + 1), (SimulationMode)Mode));
+                attempt, Offline, checked(localSequence + 1), (SimulationMode)Mode));
             store.Enqueue(JsonSerializer.SerializeToElement(test.Event), test.RuleSnapshot);
+            localSequence = test.Event.LocalSequence;
             History.Insert(0, test.Event);
             SelectedHistoryItem = test.Event;
             Refresh();
@@ -175,6 +308,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         Logs.Insert(0, new(DateTime.Now, message));
         if (Logs.Count > 200) Logs.RemoveAt(Logs.Count - 1);
+        store.AppendLog(DeviceId, "info", message, token);
     }
 
     private async Task UploadLoopAsync(CancellationToken ct)
@@ -200,5 +334,10 @@ public sealed partial class MainViewModel : ObservableObject
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
-    public void Stop() { shutdown.Cancel(); client.Dispose(); }
+    public void Stop()
+    {
+        shutdown.Cancel();
+        batchCancellation.Cancel();
+        client.Dispose();
+    }
 }

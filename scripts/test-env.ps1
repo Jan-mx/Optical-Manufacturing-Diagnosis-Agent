@@ -16,8 +16,8 @@ function Expect-Fail([string]$Name) {
 try {
     Initialize-SimEnvironment
     $lines = [IO.File]::ReadAllLines($envFile) | Where-Object { $_ }
-    if ($lines.Count -ne 20) { throw "expected 20 generated secrets, got $($lines.Count)" }
-    $checks++; Write-Host '  ok  fresh .env has 20 secrets and no cloud fields'
+    if ($lines.Count -ne 24) { throw "expected 24 generated secrets, got $($lines.Count)" }
+    $checks++; Write-Host '  ok  fresh .env has 24 secrets and no cloud fields'
 
     [IO.File]::AppendAllText($envFile, "`nKB_CLOUD=1`n")
     Expect-Fail 'cloud on without key/urls'
@@ -41,8 +41,14 @@ try {
     [IO.File]::WriteAllText($envFile, $all)
     Initialize-SimEnvironment
     $after = [IO.File]::ReadAllLines($envFile) | Where-Object { $_ }
-    if ($after.Count -ne 24) { throw "optional fields must not be regenerated, got $($after.Count)" }
+    if ($after.Count -ne 28) { throw "optional fields must not be regenerated, got $($after.Count)" }
     $checks++; Write-Host '  ok  optional fields are preserved, not regenerated'
+    foreach ($length in 0,11,12) {
+        $testPassword = [guid]::NewGuid().ToString('N').Substring(0,$length)
+        [IO.File]::WriteAllLines($envFile,[string[]]($lines -replace '^MGMT_ADMIN_PASSWORD=.*$',"MGMT_ADMIN_PASSWORD=$testPassword"))
+        if ($length -lt 12) { Expect-Fail "admin length $length" }
+        else { Initialize-SimEnvironment; $checks++ }
+    }
     Write-Host "env validation: $checks checks passed"
 }
 finally {

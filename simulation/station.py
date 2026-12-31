@@ -25,7 +25,7 @@ class Station:
         for eid, data, attempts, state, timeout in self.db.execute("SELECT * FROM queue"):
             event = json.loads(data)
             fact = {k: event[k] for k in ("eventId", "productSN", "processCode", "routeVisit",
-                    "previousEventId", "baseVersion", "testResult", "testTime", "deviceId", "ruleVersion")}
+                    "previousEventId", "baseVersion", "testResult", "testTime", "deviceId", "ruleVersion", "attemptNo")}
             tests.append(dict(fact, readings=[r["value"] for r in event["channels"]]))
             queue.append(dict(eventId=eid, attempts=attempts, state=state, timedOut=bool(timeout)))
         at = datetime.now(timezone.utc) - timedelta(minutes=10 if stale else 0)

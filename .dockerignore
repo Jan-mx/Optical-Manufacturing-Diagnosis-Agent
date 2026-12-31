@@ -10,11 +10,14 @@
 !services/Ingestion/**
 !services/Delivery/
 !services/Delivery/**
+!services/Management/
+!services/Management/**
 !shared/
 !shared/Contracts/
 !shared/Contracts/**
 !contracts/
 !contracts/test-event.v1.schema.json
+!contracts/rule.v1.schema.json
 !contracts/examples/
 !contracts/examples/valid/
 !contracts/examples/valid/initial.json

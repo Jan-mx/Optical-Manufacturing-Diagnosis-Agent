@@ -1,0 +1,25 @@
+.mg-shell,.mg-login{min-height:0;overflow:auto;background:var(--apple-gray);padding:20px clamp(14px,3vw,48px);display:flex;flex-direction:column;gap:20px}
+.mg-shell nav,.mg-shell nav button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mg-shell nav{flex-direction:row;flex-shrink:0;padding:0}
+.mg-shell nav button,.mg-card button{padding:9px 14px;background:white;border-radius:999px;font-size:13px;box-shadow:var(--shadow-sm)}
+.mg-shell nav button[aria-pressed=true],.mg-login button{background:var(--apple-blue);color:white}
+.mg-shell nav small,.mg-login p{color:var(--text-2)}
+.mg-login .mg-card{width:min(400px,100%);margin:auto;display:grid;gap:20px;padding:32px}
+.mg-card{min-width:0;overflow:auto;background:white;box-shadow:var(--shadow-md);border-radius:var(--radius-lg);padding:24px;flex-shrink:0}
+.mg-card label{display:grid;gap:6px;font-size:13px;min-width:0}
+.mg-card :is(input,select,textarea){min-width:0;max-width:100%;padding:10px 12px;border:none;background:var(--fill);border-radius:var(--radius-md);font:inherit}
+.mg-card table{border-collapse:collapse;width:100%;text-align:left}
+.mg-card td,.mg-card th{padding:12px;border-bottom:1px solid var(--line)}
+.mg-card [role=alert]{color:#c41e1a}
+.mg-shell .trace-shell{padding:0;overflow:visible}
+.mg-columns{display:grid;grid-template-columns:minmax(240px,30%) minmax(0,1fr);gap:20px;align-items:start}
+.mg-card h2,.mg-card h3{letter-spacing:-.02em;margin:12px 0}
+.mg-form,.mg-row,.mg-form fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:0}
+.mg-form{margin:20px 0;align-items:end}
+.mg-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.mg-card .mg-rule{display:grid;text-align:left;width:100%;gap:6px;border-radius:var(--radius-md);margin-top:12px;padding:16px}
+.mg-card .mg-rule[aria-pressed=true]{background:var(--tint);color:var(--apple-blue)}
+.mg-form input[type=number]{width:100px}
+.mg-form button,.mg-row button:first-of-type{background:var(--apple-blue);color:white}
+@media(max-width:820px){.mg-columns{grid-template-columns:minmax(0,1fr)}.mg-columns>.mg-card:first-child{max-height:300px}}
+@media(max-width:780px){.bar{overflow-x:auto;scrollbar-width:thin}.bar .scope-switch{flex-shrink:0}.mg-card{padding:16px}}

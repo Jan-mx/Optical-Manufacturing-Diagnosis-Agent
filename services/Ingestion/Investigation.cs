@@ -5,7 +5,7 @@ namespace Optical.Manufacturing.Diagnosis.Ingestion;
 
 public sealed record TestFact(Guid EventId, string ProductSN, string ProcessCode, int RouteVisit,
     Guid? PreviousEventId, long BaseVersion, string TestResult, DateTime TestTime, string DeviceId,
-    string RuleVersion, string[] Readings);
+    string RuleVersion, string[] Readings, int AttemptNo = 1);
 public sealed record MesFact(Guid EventId, string ProductSN, string ProcessCode, int RouteVisit,
     string Status, long? ServerVersion);
 public sealed record QueueFact(Guid EventId, string State, int Attempts, bool TimedOut);

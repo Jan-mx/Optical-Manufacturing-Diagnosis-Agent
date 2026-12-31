@@ -3,7 +3,7 @@
 & "$PSScriptRoot/preflight.ps1"
 
 $healthy = @(Invoke-SimCompose ps --status running --format '{{.Service}} {{.Health}}')
-foreach ($name in 'postgres','rabbitmq','redis','ingestion','diagnosis','web','publisher','mes','qms') {
+foreach ($name in 'postgres','rabbitmq','redis','ingestion','diagnosis','web','publisher','mes','qms','management') {
     if ("$name healthy" -notin $healthy) { throw "$name is not healthy." }
 }
 

@@ -44,6 +44,8 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: omda_admin
+      MGMT_PASSWORD: ${MGMT_PASSWORD:?}
+      MGMT_READER_PASSWORD: ${MGMT_READER_PASSWORD:?}
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
       PGDATABASE: omda
       OMDA_APP_PASSWORD: ${OMDA_APP_PASSWORD:?}
@@ -60,7 +62,7 @@ services:
       - ./infra/postgres:/sql:ro
       - ./contracts/examples/valid:/fixtures:ro
     entrypoint: [psql, -X, -v, ON_ERROR_STOP=1]
-    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql, -f, /sql/flow.sql, -f, /sql/knowledge.sql, -f, /sql/eval.sql]
+    command: [-f, /sql/migrate.sql, -f, /sql/verify.sql, -f, /sql/flow.sql, -f, /sql/knowledge.sql, -f, /sql/eval.sql, -f, /sql/management.sql]
 
   redis:
     image: redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf
@@ -139,6 +141,7 @@ services:
       DATABASE: Host=postgres;Database=omda_intake;Username=omda_intake;Password=${INTAKE_PASSWORD:?}
       STATION_ONE_TOKEN: ${STATION_ONE_TOKEN:?}
       STATION_TWO_TOKEN: ${STATION_TWO_TOKEN:?}
+      STATION_THREE_TOKEN: ${STATION_THREE_TOKEN:?}
       TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
       TRACE_TOKEN: ${TRACE_TOKEN:?}
     build:
@@ -207,6 +210,20 @@ services:
       - ./simulation:/app/simulation:ro
       - ./contracts:/app/contracts:ro
     entrypoint: ["python", "-m", "simulation.runner"]
+
+  management:
+    image: omda-sim-management:local
+    networks: [default, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE: Host=postgres;Database=omda_mgmt;Username=omda_mgmt;Password=${MGMT_PASSWORD:?}
+      MGMT_ADMIN_PASSWORD: ${MGMT_ADMIN_PASSWORD:?}
+    build:
+      context: .
+      dockerfile: services/Management/Dockerfile
+    ports: ["127.0.0.1:5183:8080"]
 
   diagnosis:
     image: omda-sim-diagnosis:local

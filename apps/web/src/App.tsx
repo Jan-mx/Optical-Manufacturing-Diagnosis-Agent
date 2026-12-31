@@ -6,6 +6,7 @@ import { api, dateTime, endpoint, labels, type Task, type Scope, type Step,
 import EvidencePanel from "./EvidencePanel";
 import { Knowledge } from "./Knowledge";
 import { Evaluation } from "./Evaluation";
+import { Management } from "./Production";
 import "./knowledge.css";
 
 const example = "上位机有 100 次测试，为什么 MES 只有 95 条？";
@@ -132,6 +133,7 @@ export default function App() {
   const [historySearch,setHistorySearch] = useState("");
   const [knowledgeMode,setKnowledgeMode] = useState(false);
   const [evalMode,setEvalMode] = useState(false);
+  const [manage,setManage] = useState(false);
   const generation = useRef(0);
   const feed = useRef<EventSource>();
   const started = useRef(false);
@@ -225,17 +227,21 @@ export default function App() {
       <button className="mobile" aria-label="任务列表" onClick={()=>setShowMenu(true)}><Menu size={20}/></button>
       <Mark/><h1 className="apple-headline">光迹</h1><span className="subtitle">制造排障工作台</span>
       <div className="spacer"/>
-      <button className="scope-switch" onClick={()=>{setKnowledgeMode(v=>!v);setEvalMode(false);}}>
+      <button className="scope-switch" onClick={()=>{setManage(false);setKnowledgeMode(v=>!v);setEvalMode(false);}}>
         <BookOpen size={16}/>{knowledgeMode ? "返回生产排障" : "工业知识库"}
       </button>
-      <button className="scope-switch" onClick={()=>{setEvalMode(v=>!v);setKnowledgeMode(false);}}>
+      <button className="scope-switch" onClick={()=>{setManage(false);setEvalMode(v=>!v);setKnowledgeMode(false);}}>
         <FlaskConical size={16}/>{evalMode ? "返回生产排障" : "故障评测"}
       </button>
-      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.5.1</span>
+      <button className="scope-switch" onClick={()=>{setManage(v=>!v);setEvalMode(false);setKnowledgeMode(false);}}>
+        {manage?"返回生产排障":"生产管理"}
+      </button>
+      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.6</span>
     </header>
     {knowledgeMode && <Knowledge onBack={()=>setKnowledgeMode(false)}/>}
     {evalMode && <Evaluation/>}
-    {!knowledgeMode && !evalMode && <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
+    {manage && <Management onInvestigate={order=>{reset({source:"live",workOrderId:order});setManage(false);setText("核对工单与 MES 数量差异");}}/>}
+    {!manage && !knowledgeMode && !evalMode && <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
       {showMenu && <button className="overlay" aria-label="关闭侧边栏" onClick={()=>setShowMenu(false)}/>}
       <nav className={showMenu?"visible":""}>
         <button className="create" onClick={()=>{reset(scope);input.current?.focus();}}><Plus size={19}/>新建排查</button>

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Respons
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import evidence, store, workflow
+from . import evidence, store, workflow, management
 from .rag.service import Knowledge
 
 jobs: set[asyncio.Task] = set()
@@ -243,4 +243,5 @@ def evaluation_runs(batchId: str | None = None, _: str = Depends(owner)):
         conn.close()
 
 
+management.register(api)
 app.include_router(api)

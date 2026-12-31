@@ -58,6 +58,17 @@ public sealed class StationQueue
             attempt_id TEXT NOT NULL REFERENCES station_upload_attempts(attempt_id),
             received_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS station_logs (
+            log_id TEXT PRIMARY KEY,
+            at TEXT NOT NULL,
+            level TEXT NOT NULL,
+            device_id TEXT NOT NULL,
+            message TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS station_events_sn
+            ON station_events(json_extract(payload, '$.productSN'));
+        CREATE INDEX IF NOT EXISTS station_events_order
+            ON station_events(json_extract(payload, '$.workOrderId'));
         """;
 
     private readonly string databasePath;
@@ -193,6 +204,96 @@ public sealed class StationQueue
                 GetRequiredString(payload.RootElement, "testResult"),
                 reader.GetString(2),
                 reader.GetInt32(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                payload.RootElement.Clone()));
+        }
+
+        return rows;
+    }
+
+    public void AppendLog(string deviceId, string level, string message, string? sensitiveToken = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(level);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO station_logs (log_id, at, level, device_id, message)
+            VALUES ($logId, $at, $level, $deviceId, $message)
+            """;
+        command.Parameters.AddWithValue("$logId", Guid.NewGuid().ToString());
+        command.Parameters.AddWithValue("$at", Timestamp(DateTime.UtcNow));
+        command.Parameters.AddWithValue("$level", level);
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+        command.Parameters.AddWithValue("$message", RedactToken(message, sensitiveToken));
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<LogRow> SearchLogs(int limit)
+    {
+        if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));
+
+        var rows = new List<LogRow>();
+        using var connection = OpenConnection();
+        using var select = connection.CreateCommand();
+        select.CommandText = """
+            SELECT at, level, device_id, message
+            FROM station_logs
+            ORDER BY at DESC, log_id DESC
+            LIMIT $limit
+            """;
+        select.Parameters.AddWithValue("$limit", limit);
+        using var reader = select.ExecuteReader();
+        while (reader.Read())
+        {
+            rows.Add(new LogRow(
+                DateTime.Parse(reader.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3)));
+        }
+
+        return rows;
+    }
+
+    public IReadOnlyList<QueueRow> SearchHistory(string? productSN, string? workOrderId, int limit)
+    {
+        if (limit < 1) throw new ArgumentOutOfRangeException(nameof(limit));
+
+        var sn = string.IsNullOrWhiteSpace(productSN) ? null : productSN.Trim();
+        var order = string.IsNullOrWhiteSpace(workOrderId) ? null : workOrderId.Trim();
+        if (sn is null && order is null)
+        {
+            throw new ArgumentException("Provide a product SN or a work order ID.");
+        }
+
+        var rows = new List<QueueRow>();
+        using var connection = OpenConnection();
+        using var select = connection.CreateCommand();
+        select.CommandText = """
+            SELECT e.event_id, e.payload, q.state, q.attempts, q.last_error
+            FROM station_events AS e
+            LEFT JOIN station_queue AS q ON q.event_id = e.event_id
+            WHERE ($sn IS NULL OR json_extract(e.payload, '$.productSN') = $sn)
+              AND ($order IS NULL OR json_extract(e.payload, '$.workOrderId') = $order)
+            ORDER BY json_extract(e.payload, '$.testTime') DESC, e.event_id DESC
+            LIMIT $limit
+            """;
+        select.Parameters.AddWithValue("$sn", (object?)sn ?? DBNull.Value);
+        select.Parameters.AddWithValue("$order", (object?)order ?? DBNull.Value);
+        select.Parameters.AddWithValue("$limit", limit);
+        using var reader = select.ExecuteReader();
+        while (reader.Read())
+        {
+            using var payload = JsonDocument.Parse(reader.GetString(1));
+            rows.Add(new QueueRow(
+                Guid.Parse(reader.GetString(0)),
+                GetRequiredString(payload.RootElement, "productSN"),
+                GetRequiredString(payload.RootElement, "testResult"),
+                reader.IsDBNull(2) ? "" : reader.GetString(2),
+                reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
                 reader.IsDBNull(4) ? null : reader.GetString(4),
                 payload.RootElement.Clone()));
         }
@@ -587,7 +688,7 @@ public sealed class StationQueue
     private static string Truncate(string value, int maxLength) =>
         value.Length <= maxLength ? value : value[..maxLength] + "...";
 
-    private static string RedactToken(string message, string token)
+    internal static string RedactToken(string message, string? token)
     {
         if (string.IsNullOrEmpty(token))
         {
@@ -624,3 +725,5 @@ public sealed record QueueRow(
     int Attempts,
     string? LastError,
     JsonElement Payload);
+
+public sealed record LogRow(DateTime Time, string Level, string DeviceId, string Message);

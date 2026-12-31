@@ -19,6 +19,13 @@ internal static class Program
             var window = new MainWindow(first);
             window.Measure(new Size(1260, 850));
             window.Arrange(new Rect(0, 0, 1260, 850));
+            first.CycleInstrumentCommand.Execute(null);
+            first.RunTestCommand.Execute(null);
+            Check(first.InstrumentState == "disconnected" && first.Queue.Count == 0, "instrument disconnected");
+            first.CycleInstrumentCommand.Execute(null);
+            first.RunTestCommand.Execute(null);
+            Check(first.InstrumentState == "timeout" && first.Queue.Count == 0, "instrument timeout");
+            first.CycleInstrumentCommand.Execute(null);
             first.RunTestCommand.Execute(null);
             Check(first.Queue.Count == 0, "incomplete channels must not upload");
             first.Mode = (int)SimulationMode.HighLoss;
@@ -34,6 +41,9 @@ internal static class Program
             var child = second.SelectedHistoryItem!;
             Check(child.PreviousEventId == parent && child.BaseVersion == 1 && child.LocalSequence == 2, "lineage");
             Check(second.Queue.Count == 2, "two durable events");
+            second.HistorySearchSN = child.ProductSN;
+            second.SearchHistoryCommand.Execute(null);
+            Check(second.History.Count == 2, "SN history includes retest");
             if (live)
             {
                 second.ToggleNetworkCommand.Execute(null);

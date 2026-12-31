@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="shared/Contracts/Contracts.csproj" />
+  <Project Path="services/Management/Management.csproj" />
+  <Project Path="tests/Station.Scale/Station.Scale.csproj" />
   <Project Path="apps/Station.Core/Station.Core.csproj" />
   <Project Path="services/Delivery/Delivery.csproj" />
   <Project Path="apps/Station/Station.csproj" />

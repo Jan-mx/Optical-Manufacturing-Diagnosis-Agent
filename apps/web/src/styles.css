@@ -244,3 +244,14 @@ h3 small{color:var(--text-3);font-weight:400}
   .metrics{padding:16px 5%}
 }
 @media(max-width:380px){.subtitle,.scope>svg{display:none}.tabs span{display:none}}
+@media(max-width:900px){
+  .bar .subtitle,.bar .env,.bar .version{display:none}
+  .bar .scope-switch{padding:8px;font-size:12px}
+}
+@media(max-width:540px){
+  .shell .bar{gap:5px;padding:0 8px}
+  .bar .scope-switch svg,.bar>svg{display:none}
+  .bar .apple-headline{white-space:nowrap;font-size:16px}
+  .bar .scope-switch{padding:7px 6px}
+}
+@media(max-width:360px){.bar .apple-headline{display:none}}
