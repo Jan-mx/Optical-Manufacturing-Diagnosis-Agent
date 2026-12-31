@@ -1,0 +1,13 @@
+{
+  "id": "A05",
+  "title": "旧版本晚于新版本到达",
+  "seed": 50505,
+  "workOrder": "WO-EVAL-A05",
+  "productSN": "SN-EVAL-A05",
+  "population": 1,
+  "injections": [
+    {
+      "type": "stale_version"
+    }
+  ]
+}

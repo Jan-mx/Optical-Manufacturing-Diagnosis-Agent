@@ -1,0 +1,13 @@
+{
+  "id": "A03",
+  "title": "客户端超时但服务端已入库",
+  "seed": 50303,
+  "workOrder": "WO-EVAL-A03",
+  "productSN": "SN-EVAL-A03",
+  "population": 1,
+  "injections": [
+    {
+      "type": "retest_pass"
+    }
+  ]
+}

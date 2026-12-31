@@ -1,0 +1,13 @@
+{
+  "id": "A10",
+  "title": "两侧数量相同但 SN 错位",
+  "seed": 51010,
+  "workOrder": "WO-EVAL-A10",
+  "productSN": "SN-EVAL-A10",
+  "population": 1,
+  "injections": [
+    {
+      "type": "same_id_conflict"
+    }
+  ]
+}

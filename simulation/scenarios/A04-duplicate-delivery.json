@@ -1,0 +1,13 @@
+{
+  "id": "A04",
+  "title": "相同消息投递两次",
+  "seed": 50404,
+  "workOrder": "WO-EVAL-A04",
+  "productSN": "SN-EVAL-A04",
+  "population": 1,
+  "injections": [
+    {
+      "type": "duplicate_delivery"
+    }
+  ]
+}

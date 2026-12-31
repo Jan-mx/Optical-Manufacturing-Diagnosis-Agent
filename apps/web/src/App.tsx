@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, Check, ChevronDown, ChevronRight, ClipboardList,
-  BookOpen, Clock3, Database, FileSearch, History, LoaderCircle, Menu, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
+  BookOpen, Clock3, Database, FileSearch, FlaskConical, History, LoaderCircle, Menu, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 import { api, dateTime, endpoint, labels, type Task, type Scope, type Step,
   type Report, type EventDetail, type Finding } from "./api";
 import EvidencePanel from "./EvidencePanel";
 import { Knowledge } from "./Knowledge";
+import { Evaluation } from "./Evaluation";
 import "./knowledge.css";
 
 const example = "上位机有 100 次测试，为什么 MES 只有 95 条？";
@@ -130,6 +131,7 @@ export default function App() {
   const [showMenu,setShowMenu] = useState(false);
   const [historySearch,setHistorySearch] = useState("");
   const [knowledgeMode,setKnowledgeMode] = useState(false);
+  const [evalMode,setEvalMode] = useState(false);
   const generation = useRef(0);
   const feed = useRef<EventSource>();
   const started = useRef(false);
@@ -223,13 +225,17 @@ export default function App() {
       <button className="mobile" aria-label="任务列表" onClick={()=>setShowMenu(true)}><Menu size={20}/></button>
       <Mark/><h1 className="apple-headline">光迹</h1><span className="subtitle">制造排障工作台</span>
       <div className="spacer"/>
-      <button className="scope-switch" onClick={()=>setKnowledgeMode(v=>!v)}>
+      <button className="scope-switch" onClick={()=>{setKnowledgeMode(v=>!v);setEvalMode(false);}}>
         <BookOpen size={16}/>{knowledgeMode ? "返回生产排障" : "工业知识库"}
       </button>
-      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.4</span>
+      <button className="scope-switch" onClick={()=>{setEvalMode(v=>!v);setKnowledgeMode(false);}}>
+        <FlaskConical size={16}/>{evalMode ? "返回生产排障" : "故障评测"}
+      </button>
+      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.5</span>
     </header>
     {knowledgeMode && <Knowledge onBack={()=>setKnowledgeMode(false)}/>}
-    {!knowledgeMode && <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
+    {evalMode && <Evaluation/>}
+    {!knowledgeMode && !evalMode && <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
       {showMenu && <button className="overlay" aria-label="关闭侧边栏" onClick={()=>setShowMenu(false)}/>}
       <nav className={showMenu?"visible":""}>
         <button className="create" onClick={()=>{reset(scope);input.current?.focus();}}><Plus size={19}/>新建排查</button>
