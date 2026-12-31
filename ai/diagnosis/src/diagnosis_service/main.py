@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import evidence, store, workflow
+from .rag.service import Knowledge
 
 jobs: set[asyncio.Task] = set()
 
@@ -124,6 +125,36 @@ async def detail(event_id: UUID, task: dict = Depends(owned)):
         return await records.call("build_event_timeline", event_id=str(event_id))
     except KeyError:
         raise HTTPException(404, "快照内没有该事件") from None
+
+
+class KnowledgeQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    query: str = Field(min_length=1, max_length=300)
+    manufacturer: str = Field(default="", max_length=64)
+    device_model: str = Field(default="", max_length=64)
+    firmware_version: str = Field(default="", max_length=32)
+    category: str = Field(default="", max_length=32)
+
+
+@api.post("/knowledge/search")
+def knowledge_search(body: KnowledgeQuery, _: str = Depends(owner)):
+    return Knowledge().search(body.query, body.manufacturer, body.device_model,
+                              body.firmware_version, body.category)
+
+
+@api.get("/knowledge/facets")
+def knowledge_facets(_: str = Depends(owner)):
+    return Knowledge().facets()
+
+
+@api.get("/knowledge/chapters/{chunk_id}")
+def knowledge_chapter(chunk_id: str, version: str, _: str = Depends(owner)):
+    if len(chunk_id) > 220 or any(ord(c) < 32 for c in chunk_id) or not re.fullmatch(r"[0-9a-f]{24}", version):
+        raise HTTPException(400, "章节引用无效")
+    result = Knowledge().detail(chunk_id, version)
+    if "status" in result:
+        raise HTTPException(404, "章节不存在、已失效或不在访问范围内")
+    return result
 
 
 @api.get("/diagnoses/{task_id}/stream")

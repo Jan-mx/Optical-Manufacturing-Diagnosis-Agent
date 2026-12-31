@@ -39,6 +39,7 @@ jobs:
       - run: ./scripts/verify.ps1
       - run: ./scripts/test-flow.ps1
       - run: ./scripts/test-diagnosis.ps1
+      - run: ./scripts/test-knowledge.ps1
       - run: ./scripts/test-recovery.ps1
       - run: ./scripts/test-dead-letter.ps1
       - if: always()

@@ -25,29 +25,42 @@ function Get-SimValue([string]$Name) {
 
 function Initialize-SimEnvironment {
     $keys = foreach ($row in [IO.File]::ReadAllLines((Join-Path $root '.env.example'))) {
-        if ($row -cmatch '^([A-Z_]+)=$') { $Matches[1] }
+        if ($row -cmatch '^([A-Z_]+)=') { $Matches[1] }
     }
+    # Optional cloud settings are free-form and never auto-generated.
+    $optional = @('KB_CLOUD','KB_API_KEY','KB_EMBED_URL','KB_RERANK_URL','KB_EMBED_MODEL','KB_RERANK_MODEL')
     $existing = Test-Path -LiteralPath $envFile
     $config = @{}
     $lines = if ($existing) { [IO.File]::ReadAllLines($envFile) }
     foreach ($line in $lines) {
         if ($line -match '^\s*(#|$)') { continue }
-        if ($line -cnotmatch '^([A-Z_]+)=([a-zA-Z0-9]{32,64})$' -or $Matches[1] -notin $keys -or $config.ContainsKey($Matches[1])) {
+        if ($line -cnotmatch '^([A-Z_]+)=(.*)$' -or $Matches[1] -notin $keys -or $config.ContainsKey($Matches[1])) {
             throw 'Invalid .env format. See .env.example.'
         }
         $config[$Matches[1]] = $Matches[2]
     }
-    if (@($config.Values | Sort-Object -Unique).Count -ne $config.Count) { throw 'Use unique credentials in .env.' }
+    $secrets = $config.GetEnumerator() | Where-Object { $_.Key -notin $optional }
+    if (@($secrets.Value | Sort-Object -Unique).Count -ne @($secrets).Count) { throw 'Use unique credentials in .env.' }
+    foreach ($entry in $secrets) {
+        if ($entry.Value -cnotmatch '^[a-zA-Z0-9]{32,64}$') { throw "Invalid credential $($entry.Key)." }
+    }
+    if ($config['KB_CLOUD'] -eq '1') {
+        foreach ($key in 'KB_API_KEY','KB_EMBED_URL','KB_RERANK_URL') {
+            if (!$config[$key]) { throw "KB_CLOUD=1 requires $key." }
+        }
+        foreach ($key in 'KB_EMBED_URL','KB_RERANK_URL') {
+            if ($config[$key] -notmatch '^https://') { throw "$key must be an HTTPS URL." }
+        }
+    }
     # Only extend complete v0.1/v0.2 files. Never replace missing existing secrets.
-    if ($existing -and ($config.Count -notin 4,14,$keys.Count -or
-            ($keys[0..($config.Count-1)] | Where-Object { !$config.ContainsKey($_) }))) {
+    if ($existing -and @($secrets).Count -notin 4,14,15,18) {
         throw 'Incomplete credentials. Restore the .env matching this simulation.'
     }
     foreach ($key in $keys) {
         if (Test-Path -LiteralPath "Env:$key") { throw "Unset $key to avoid overriding local credentials." }
     }
     $add = foreach ($key in $keys) {
-        if (!$config.ContainsKey($key)) {
+        if (!$config.ContainsKey($key) -and $key -notin $optional) {
             $key + '=' + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
         }
     }

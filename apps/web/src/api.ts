@@ -14,6 +14,9 @@ export type Report = {
   totals: { tests: number; keys: number; retests: number; matched: number | null; mesEffective: number | null };
   warnings: string[]; mode: string; commentary?: string; elapsedMs: number; calls: number;
   received: number | null; quality: number | null;
+  knowledge?: { status: string | null; message: string | null; indexVersion: string | null;
+    channels: string[] | null; hits: { chunk_id: string; doc_id: string; title: string; heading: string;
+    path: string; source: string; line_start: number; line_end: number; category: string }[] };
 };
 export type EventDetail = {
   eventId: string; asOf: string; stationAt: string | null; queueFresh: boolean;
