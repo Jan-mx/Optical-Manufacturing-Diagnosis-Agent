@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, Check, ChevronDown, ChevronRight, ClipboardList,
-  Clock3, Database, FileSearch, History, LoaderCircle, Menu, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
+  BookOpen, Clock3, Database, FileSearch, History, LoaderCircle, Menu, Plus, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 import { api, dateTime, endpoint, labels, type Task, type Scope, type Step,
   type Report, type EventDetail, type Finding } from "./api";
 import EvidencePanel from "./EvidencePanel";
+import { Knowledge } from "./Knowledge";
+import "./knowledge.css";
 
 const example = "上位机有 100 次测试，为什么 MES 只有 95 条？";
 const initial: Scope = { source: "demo", workOrderId: "CWDM-0808" };
@@ -70,6 +72,45 @@ function Analysis({report, task}: {report:Report; task:Task}) {
   </>;
 }
 
+function KnowledgeRefs({report}: {report:Report}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState<string>("");
+  const knowledge = report.knowledge;
+  if (!knowledge || knowledge.status === null) return null;
+  if (knowledge.status === "clarify") return <div className="alert knowledge-note">{knowledge.message}</div>;
+  if (knowledge.status !== "ok") return null;
+  const version = knowledge.indexVersion ?? "";
+  type Ref = NonNullable<typeof knowledge.hits>[number];
+  async function show(h: Ref) {
+    setChosen(h.chunk_id); setOpen(true); setBusy(true); setError(""); setText("");
+    try {
+      const r = await api<{text: string; line_start: number; line_end: number}>(
+        "/knowledge/chapters/" + encodeURIComponent(h.chunk_id) + "?version=" + encodeURIComponent(version));
+      setText(r.text);
+    } catch (e) { setError(e instanceof Error ? e.message : "原文暂不可用"); }
+    finally { setBusy(false); }
+  }
+  return <section className="knowledge-refs">
+    <div className="knowledge-head"><BookOpen size={16}/><b>工业知识引用</b>
+      <span>{knowledge.hits?.length ?? 0} 条 · {knowledge.channels?.length ? knowledge.channels.map(c => ({exact:"精确匹配",bm25:"关键词",vector:"向量",rerank:"精排"}[c] ?? c)).join(" + ") : "无可用通道"}</span></div>
+    <div className="knowledge-list">{knowledge.hits?.map(h =>
+      <button key={h.chunk_id} className={chosen === h.chunk_id ? "chosen" : ""} onClick={() => void show(h)}>
+        <span className="tag">{h.category === "error_code" ? "错误码" : h.category === "standard" ? "标准" : h.category === "case" ? "案例" : h.category === "sop" ? "SOP" : "知识"}</span>
+        <span><b>{h.title}</b><small>{h.heading} · {h.source} · 第 {h.line_start}–{h.line_end} 行</small></span>
+      </button>)}</div>
+    {open && <div className="knowledge-source">
+      <div className="knowledge-head"><FileSearch size={15}/><b>原文摘录</b>
+        <button onClick={() => setOpen(false)} aria-label="关闭原文"><X size={15}/></button></div>
+      {busy ? <p className="caption">正在读取原文…</p>
+        : error ? <p className="alert">{error}</p>
+        : <pre>{text}</pre>}
+    </div>}
+  </section>;
+}
+
 export default function App() {
   const [tasks,setTasks] = useState<Task[]>([]);
   const [orders,setOrders] = useState<string[] | null>([]);
@@ -88,6 +129,7 @@ export default function App() {
   const [mobileSide,setMobileSide] = useState(false);
   const [showMenu,setShowMenu] = useState(false);
   const [historySearch,setHistorySearch] = useState("");
+  const [knowledgeMode,setKnowledgeMode] = useState(false);
   const generation = useRef(0);
   const feed = useRef<EventSource>();
   const started = useRef(false);
@@ -181,9 +223,13 @@ export default function App() {
       <button className="mobile" aria-label="任务列表" onClick={()=>setShowMenu(true)}><Menu size={20}/></button>
       <Mark/><h1 className="apple-headline">光迹</h1><span className="subtitle">制造排障工作台</span>
       <div className="spacer"/>
-      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.3</span>
+      <button className="scope-switch" onClick={()=>setKnowledgeMode(v=>!v)}>
+        <BookOpen size={16}/>{knowledgeMode ? "返回生产排障" : "工业知识库"}
+      </button>
+      <span className="env"><span className="dot"/>本地模拟</span><span className="version">v0.4</span>
     </header>
-    <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
+    {knowledgeMode && <Knowledge onBack={()=>setKnowledgeMode(false)}/>}
+    {!knowledgeMode && <div className={"workspace"+(showSide?"":" closed")+(mobileSide?" expanded":"")}>
       {showMenu && <button className="overlay" aria-label="关闭侧边栏" onClick={()=>setShowMenu(false)}/>}
       <nav className={showMenu?"visible":""}>
         <button className="create" onClick={()=>{reset(scope);input.current?.focus();}}><Plus size={19}/>新建排查</button>
@@ -232,6 +278,7 @@ export default function App() {
                 {report && <>
                   <Analysis report={report} task={task}/>
                   <Findings key={task.id} report={report} selected={selected} kind={kind} choose={choose}/>
+                  <KnowledgeRefs report={report}/>
                   <p className="caption"><Clock3 size={13}/> 截止 {dateTime(report.asOf)} · UTC+8　{sourceTitle[task.source]}</p>
                 </>}
               </article>
@@ -255,6 +302,6 @@ export default function App() {
       </main>
       {showSide && <EvidencePanel key={selected} finding={finding} data={detail} error={detailError} select={choose}
         close={()=>{setShowSide(false);setMobileSide(false);}}/>}
-    </div>
+    </div>}
   </div>;
 }
