@@ -64,6 +64,7 @@ internal static class Trace
                     status=disputed?"disputed":mes.FirstOrDefault(m=>m.EventId==latest.EventId)?.Status??"unknown"};
             }).ToArray();
             return Results.Ok(new {workOrderId=order,factoryId="SIM",lineId="L2",stationId="S3",
+                firstTestAt=s.Tests.Min(t=>t.TestTime),lastTestAt=s.Tests.Max(t=>t.TestTime),
                 eventCount=s.Tests.Length,productCount=products.Length,effectiveCount=comparison.MesEffective,
                 disputedCount=products.Count(p=>p.status=="disputed"),products,
                 pendingReview=comparison.Findings.Where(f=>f.Kind is "disputed" or "mismatch" or "missing_parent" or "review" or "standard_changed")

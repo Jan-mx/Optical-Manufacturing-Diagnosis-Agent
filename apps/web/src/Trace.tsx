@@ -127,8 +127,7 @@ export default function Trace({ onInvestigate }: { onInvestigate: (order: string
     finally { setHistoryLoading(false); }
   }
 
-  useEffect(() => { void loadOrders(); }, []);
-  useEffect(() => { if (orderPage) void loadOrders(orderPage); }, [orderPage]);
+  useEffect(() => { void loadOrders(orderPage); }, [orderPage]);
   useEffect(() => { void loadOrder(order); }, [order]);
   useEffect(() => {
     if (!detail?.products.length || detail.products.some(item => item.status === "disputed")) return;
@@ -184,7 +183,7 @@ export default function Trace({ onInvestigate }: { onInvestigate: (order: string
             {productRows.map(item => <button key={item.productSN} onClick={() => void loadHistory(item.productSN)}
               className={sn === item.productSN ? "chosen" : ""}>
               <b>{item.productSN}</b>
-              <small>{item.attempts} 次测试 · 首测{statusText(item.firstResult)}</small>
+              <small>{item.attempts} 次测试 · 首测{statusText(item.firstResult)} · 末次{statusText(item.latestResult)}</small>
               <span className={"trace-tag" + statusTone(item.status)}>{statusText(item.status)}</span>
             </button>)}
           </div>
@@ -219,7 +218,7 @@ export default function Trace({ onInvestigate }: { onInvestigate: (order: string
                 <div><small>设备</small><code>{item.deviceId}</code></div>
                 <div><small>规则版本</small><code>{item.ruleVersion}</code></div>
                 <div><small>MES</small><code>{statusText(item.mesStatus)}</code></div>
-                <div><small>QMS</small><code>{item.qmsRecorded ? "已记录" : "未记录"}</code></div>
+                <div><small>QMS</small><code>{item.qmsRecorded == null ? "不可用" : item.qmsRecorded ? "已记录" : "未记录"}</code></div>
                 <div><small>版本</small><code>{item.baseVersion} / {item.serverVersion ?? "—"}</code></div>
               </div>
               <Readings history={item}/>
