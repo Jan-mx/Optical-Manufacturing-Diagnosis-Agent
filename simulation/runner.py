@@ -34,17 +34,12 @@ def _db():
 
 
 def init_db():
+    # Schema is owned by infra/postgres/eval.sql. The runner only verifies it exists.
     with _db() as conn, conn.cursor() as cur:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS eval.runs (
-                run_id uuid PRIMARY KEY, scenario_id text NOT NULL, seed bigint NOT NULL,
-                started_at timestamptz NOT NULL DEFAULT now(), finished_at timestamptz,
-                status text NOT NULL, report jsonb, metrics jsonb
-            );
-            CREATE TABLE IF NOT EXISTS eval.ground_truth (
-                scenario_id text PRIMARY KEY, payload jsonb NOT NULL
-            );
-        """)
+        cur.execute("SELECT to_regclass('eval.runs'), to_regclass('eval.ground_truth')")
+        runs, truth = cur.fetchone()
+        if not runs or not truth:
+            raise RuntimeError("eval schema missing; run migrate with /sql/eval.sql first")
 
 
 def store_truth(scenario: dict):
