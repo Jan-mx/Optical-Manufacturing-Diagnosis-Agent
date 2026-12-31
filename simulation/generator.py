@@ -80,6 +80,7 @@ def generate(scenario: dict, withheld: set[str] | None = None, nonce: str = "",
     def retest(parent: dict, result: str, **kw):
         # Walk the chain to find the real server version of the parent.
         basis = parent["baseVersion"] + 1
+        retested_roots.add(parent["productSN"])
         return make(sn=parent["productSN"], result=result, previous=UUID(parent["eventId"]),
                     basis=basis, attempt=parent["attemptNo"] + 1, **kw)
 
@@ -94,6 +95,7 @@ def generate(scenario: dict, withheld: set[str] | None = None, nonce: str = "",
         return retest(parent, result)
 
     retest_cursor = 0
+    retested_roots: set[str] = set()
 
     # Baseline: every SN gets one PASS first.
     for index in range(population):
@@ -130,10 +132,15 @@ def generate(scenario: dict, withheld: set[str] | None = None, nonce: str = "",
         elif kind == "missing_channel":
             event = pick(0)
             event["channels"] = event["channels"][: injection.get("channel", 8) - 1]
-            event["channelCount"] = len(event["channels"])
+            # Keep the declared count inconsistent so intake validation sees 8 vs 7 details.
         elif kind == "withhold":
-            # Remember the UUID so the runner can skip it at submission time.
-            withheld.add(pick()["eventId"])
+            # Withhold a whole root only once, and never one whose chain has grown.
+            candidates = [root for root in by_sn.values()
+                          if root["productSN"] not in retested_roots
+                          and root["eventId"] not in withheld]
+            if not candidates:
+                raise ValueError("withhold requires an untested root that has not been withheld")
+            withheld.add(rng.choice(candidates)["eventId"])
     return events
 
 

@@ -1,8 +1,9 @@
 \connect omda
 \getenv eval_password EVAL_PASSWORD
+\getenv reader_password EVAL_READER_PASSWORD
 SELECT 'CREATE ROLE eval_reader LOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='eval_reader') \gexec
-ALTER ROLE eval_reader PASSWORD :'eval_password';
+ALTER ROLE eval_reader PASSWORD :'reader_password';
 SELECT 'CREATE ROLE eval_runner LOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='eval_runner') \gexec
 ALTER ROLE eval_runner PASSWORD :'eval_password';

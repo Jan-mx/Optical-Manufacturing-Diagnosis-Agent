@@ -53,7 +53,7 @@ function Initialize-SimEnvironment {
         }
     }
     # Only extend complete v0.1/v0.2 files. Never replace missing existing secrets.
-    if ($existing -and @($secrets).Count -notin 4,14,15,18,19) {
+    if ($existing -and @($secrets).Count -notin 4,14,15,18,19,20) {
         throw 'Incomplete credentials. Restore the .env matching this simulation.'
     }
     foreach ($key in $keys) {

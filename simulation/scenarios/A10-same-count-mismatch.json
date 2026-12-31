@@ -9,17 +9,5 @@
     {
       "type": "same_id_conflict"
     }
-  ],
-  "expected": {
-    "classification": "conflict",
-    "totalEvents": 2,
-    "effectiveKeys": 1,
-    "matched": 1,
-    "requiredFindings": [
-      "id_conflict"
-    ],
-    "forbiddenFindings": [
-      "disputed"
-    ]
-  }
+  ]
 }

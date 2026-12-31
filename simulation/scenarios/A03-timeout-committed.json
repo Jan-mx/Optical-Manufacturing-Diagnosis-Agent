@@ -9,18 +9,5 @@
     {
       "type": "retest_pass"
     }
-  ],
-  "expected": {
-    "classification": "no_difference",
-    "totalEvents": 2,
-    "effectiveKeys": 1,
-    "matched": 1,
-    "requiredFindings": [
-      "retest"
-    ],
-    "forbiddenFindings": [
-      "pending",
-      "unknown"
-    ]
-  }
+  ]
 }

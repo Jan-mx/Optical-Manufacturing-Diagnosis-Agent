@@ -9,18 +9,5 @@
     {
       "type": "duplicate_delivery"
     }
-  ],
-  "expected": {
-    "classification": "no_difference",
-    "totalEvents": 1,
-    "effectiveKeys": 1,
-    "matched": 1,
-    "requiredFindings": [],
-    "forbiddenFindings": [
-      "pending",
-      "unknown",
-      "disputed",
-      "mismatch"
-    ]
-  }
+  ]
 }

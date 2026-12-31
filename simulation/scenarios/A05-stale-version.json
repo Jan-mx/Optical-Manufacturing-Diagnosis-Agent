@@ -9,18 +9,5 @@
     {
       "type": "stale_version"
     }
-  ],
-  "expected": {
-    "classification": "no_difference",
-    "totalEvents": 3,
-    "effectiveKeys": 1,
-    "matched": 1,
-    "requiredFindings": [
-      "retest"
-    ],
-    "forbiddenFindings": [
-      "disputed",
-      "review"
-    ]
-  }
+  ]
 }

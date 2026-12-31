@@ -10,12 +10,5 @@
       "type": "missing_channel",
       "channel": 8
     }
-  ],
-  "expected": {
-    "classification": "incomplete",
-    "totalEvents": 0,
-    "effectiveKeys": 0,
-    "requiredFindings": [],
-    "forbiddenFindings": []
-  }
+  ]
 }

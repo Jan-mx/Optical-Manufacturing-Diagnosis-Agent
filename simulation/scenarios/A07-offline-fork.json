@@ -9,18 +9,5 @@
     {
       "type": "offline_fork"
     }
-  ],
-  "expected": {
-    "classification": "conflict",
-    "totalEvents": 3,
-    "effectiveKeys": 1,
-    "matched": 0,
-    "requiredFindings": [
-      "disputed"
-    ],
-    "forbiddenFindings": [
-      "pending",
-      "unknown"
-    ]
-  }
+  ]
 }

@@ -12,17 +12,5 @@
     {
       "type": "retest_pass"
     }
-  ],
-  "expected": {
-    "classification": "no_difference",
-    "totalEvents": 3,
-    "effectiveKeys": 1,
-    "matched": 1,
-    "requiredFindings": [
-      "retest"
-    ],
-    "forbiddenFindings": [
-      "disputed"
-    ]
-  }
+  ]
 }

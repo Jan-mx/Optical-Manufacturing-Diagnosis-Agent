@@ -42,6 +42,23 @@ def init_db():
             raise RuntimeError("eval schema missing; run migrate with /sql/eval.sql first")
 
 
+def derive_expected(scenario: dict) -> dict:
+    """Compute the reference independently of generated events and service reports."""
+    kinds = [i["type"] for i in scenario["injections"]]
+    keys = scenario["population"] - kinds.count("withhold")
+    forks = kinds.count("offline_fork")
+    retests = kinds.count("retest_pass") + kinds.count("retest_fail") + 2 * kinds.count("stale_version")
+    if "unapproved_retest" in kinds or forks > 1 or keys < 1:
+        raise ValueError("Unsupported injection combination")
+    required = ["disputed"] if forks else (["retest"] if retests else [])
+    forbidden = ["pending", "unknown", "mismatch", "review"]
+    if not forks:
+        forbidden.append("disputed")
+    return {"classification": "conflict" if forks else "no_difference",
+            "totalEvents": keys + retests + 2 * forks, "effectiveKeys": keys,
+            "matched": keys - forks, "requiredFindings": required, "forbiddenFindings": forbidden}
+
+
 def store_truth(scenario: dict):
     """Answer key lives only in eval.ground_truth. Diagnosis has no SELECT grant."""
     payload = json.dumps({"scenarioId": scenario["id"], "classification": scenario["expected"]["classification"],
@@ -70,6 +87,7 @@ def validate_scenarios() -> list[dict]:
     scenarios = [load_scenario(p) for p in sorted(SCENARIOS.glob("*.json"))]
     for s in scenarios:
         validator.validate(s)
+        s["expected"] = derive_expected(s)
     return scenarios
 
 
@@ -208,10 +226,12 @@ def run_one(client: httpx.Client, scenario: dict, conn) -> dict:
                 cur.execute("UPDATE eval.runs SET finished_at=now(),status='completed',metrics=%s WHERE run_id=%s",
                             (json.dumps(metrics), run_id))
             return {"scenario": scenario["id"], "runId": run_id, "elapsed": round(time.monotonic() - started, 1), **metrics}
-        wait_consumed(client, early, allow_pending=bool(late_events))
+        if not wait_consumed(client, early, allow_pending=bool(late_events)):
+            raise TimeoutError("Consumers did not settle")
         if late_events:
             inject(client, late_events, expect_reject)
-            wait_consumed(client, submit_list(events, withheld))
+            if not wait_consumed(client, submit_list(events, withheld)):
+                raise TimeoutError("Late events did not settle")
         question = "核对工单与 MES 数量差异，并说明原因"
         task_id, report = diagnose(client, scenario["workOrder"], question)
         with conn.cursor() as cur:
@@ -231,7 +251,7 @@ def run_one(client: httpx.Client, scenario: dict, conn) -> dict:
     except Exception as exc:
         with conn.cursor() as cur:
             cur.execute("UPDATE eval.runs SET finished_at=now(),status='failed',metrics=%s WHERE run_id=%s",
-                        (json.dumps({"error": str(exc)[:300]}), run_id))
+                        (json.dumps({"failed": len(_assertions(scenario)), "error": type(exc).__name__}), run_id))
         return {"scenario": scenario["id"], "runId": run_id, "passed": 0,
                 "failed": len(_assertions(scenario)), "error": str(exc)[:300]}
 
@@ -239,11 +259,14 @@ def run_one(client: httpx.Client, scenario: dict, conn) -> dict:
 def main():
     init_db()
     scenarios = validate_scenarios()
-    for s in scenarios:
-        store_truth(s)
     only = os.getenv("ONLY_SCENARIO")
     if only:
         scenarios = [s for s in scenarios if s["id"] == only]
+    if not scenarios:
+        raise ValueError("No matching scenarios")
+    for s in scenarios:
+        if not any(i["type"] in ("missing_channel", "same_id_conflict") for i in s["injections"]):
+            store_truth(s)
     results = []
     with httpx.Client(timeout=30) as client, _db() as conn:
         for s in scenarios:

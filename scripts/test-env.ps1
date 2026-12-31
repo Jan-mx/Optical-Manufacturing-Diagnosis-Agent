@@ -16,8 +16,8 @@ function Expect-Fail([string]$Name) {
 try {
     Initialize-SimEnvironment
     $lines = [IO.File]::ReadAllLines($envFile) | Where-Object { $_ }
-    if ($lines.Count -ne 19) { throw "expected 19 generated secrets, got $($lines.Count)" }
-    $checks++; Write-Host '  ok  fresh .env has 19 secrets and no cloud fields'
+    if ($lines.Count -ne 20) { throw "expected 20 generated secrets, got $($lines.Count)" }
+    $checks++; Write-Host '  ok  fresh .env has 20 secrets and no cloud fields'
 
     [IO.File]::AppendAllText($envFile, "`nKB_CLOUD=1`n")
     Expect-Fail 'cloud on without key/urls'
@@ -41,7 +41,7 @@ try {
     [IO.File]::WriteAllText($envFile, $all)
     Initialize-SimEnvironment
     $after = [IO.File]::ReadAllLines($envFile) | Where-Object { $_ }
-    if ($after.Count -ne 23) { throw "optional fields must not be regenerated, got $($after.Count)" }
+    if ($after.Count -ne 24) { throw "optional fields must not be regenerated, got $($after.Count)" }
     $checks++; Write-Host '  ok  optional fields are preserved, not regenerated'
     Write-Host "env validation: $checks checks passed"
 }
