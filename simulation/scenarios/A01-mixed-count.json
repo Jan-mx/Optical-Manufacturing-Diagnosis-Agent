@@ -6,6 +6,7 @@
   "productSN": "SN-EVAL-A01",
   "population": 97,
   "injections": [
+    { "type": "timeout_committed", "pick": { "by": "sequence", "index": 4 } },
     { "type": "retest_pass", "pick": { "by": "sequence", "index": 1 } },
     { "type": "retest_pass", "pick": { "by": "sequence", "index": 2 } },
     { "type": "retest_pass", "pick": { "by": "sequence", "index": 3 } },

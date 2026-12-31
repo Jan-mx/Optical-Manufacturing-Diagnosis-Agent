@@ -211,7 +211,7 @@ def evaluation_runs(batchId: str | None = None, _: str = Depends(owner)):
             selected = batchId if batchId is not None else (batches[0]["batchId"] if batches else None)
             cur.execute("""
                 SELECT run_id, scenario_id, seed, started_at, finished_at, status, metrics, trace_id
-                FROM eval.runs
+                FROM eval.visible_runs
                 WHERE (%s::uuid IS NULL OR batch_id = %s::uuid)
                 ORDER BY started_at DESC, run_id DESC
                 LIMIT 96

@@ -116,8 +116,21 @@ REVOKE ALL ON eval.runs, eval.ground_truth, eval.batches, eval.datasets,
 GRANT SELECT, INSERT, UPDATE, DELETE ON eval.runs, eval.ground_truth, eval.batches,
     eval.datasets, eval.injections, eval.assertions, eval.metrics, eval.artifacts,
     eval.run_truth TO eval_runner;
-GRANT SELECT (run_id, scenario_id, seed, started_at, finished_at, status, metrics, trace_id, batch_id)
-    ON eval.runs TO eval_reader;
+-- Keep legacy per-event assertion keys and private reports out of the diagnostic process.
+REVOKE SELECT (run_id, scenario_id, seed, started_at, finished_at, status, metrics, trace_id, batch_id)
+    ON eval.runs FROM eval_reader;
+CREATE OR REPLACE VIEW eval.visible_runs AS
+    SELECT run_id, scenario_id, seed, started_at, finished_at, status, trace_id, batch_id,
+           CASE WHEN metrics IS NULL THEN NULL ELSE jsonb_build_object(
+              'passed', metrics->'passed', 'failed', metrics->'failed', 'error', metrics->'error',
+              'details', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                  'id', CASE WHEN d->>'id' LIKE 'event.%' THEN 'event.link' ELSE d->>'id' END,
+                  'ok', d->'ok') ORDER BY pos), '[]'::jsonb)
+                  FROM jsonb_array_elements(metrics->'details') WITH ORDINALITY AS a(d,pos))
+           ) END AS metrics
+      FROM eval.runs;
+ALTER VIEW eval.visible_runs OWNER TO eval_runner;
+GRANT SELECT ON eval.visible_runs TO eval_reader;
 GRANT SELECT (batch_id, dataset, status, started_at, finished_at, summary) ON eval.batches TO eval_reader;
 
 COMMIT;

@@ -128,11 +128,23 @@ class Evidence:
         if kind == "mes_dead_letter" and not (finding["eventId"] in (self.snapshot.get("mesRejected") or [])
                                                and detail["quality"] and not detail["mes"]):
             raise ValueError("Unverified consumer failure")
-        if kind == "late_arrival" and not (finding["eventId"] in (self.snapshot.get("previousMissing") or [])
-                                            and detail["mes"]):
+        if kind in ("late_arrival", "timeout_committed", "standard_changed") and (
+                (detail["mes"] or {}).get("status") != "effective" or
+                detail["mes"].get("serverVersion") != row["baseVersion"] + 1):
+            raise ValueError("Missing effective MES version")
+        if kind == "late_arrival" and finding["eventId"] not in (self.snapshot.get("previousMissing") or []):
             raise ValueError("Unverified late arrival")
-        if kind == "standard_changed" and not self.snapshot.get("change"):
-            raise ValueError("Missing rule history")
+        if kind == "standard_changed":
+            change = self.snapshot.get("change") or {}
+            if not (change.get("workOrderId") == self.order and change.get("from") == row["ruleVersion"]
+                    and datetime.fromisoformat(row["testTime"]) < datetime.fromisoformat(change["effectiveAt"])
+                    <= datetime.fromisoformat(self.snapshot["asOf"])
+                    and (max(map(float, row["readings"])) > change["limit"]) != (row["testResult"] == "FAIL")):
+                raise ValueError("Inconsistent rule history")
+        if kind == "retest" and self.tests.get(row.get("previousEventId"), {}).get("testResult") != "FAIL":
+            raise ValueError("Missing prior failure")
+        if kind == "extra" and (detail["test"] or not detail["mes"]):
+            raise ValueError("Unverified extra result")
         if kind == "pending" and not (detail["queueFresh"] and queue.get("state") == "pending"
                 and queue.get("attempts") == 0 and detail["received"] is False
                 and detail["mesAvailable"] and not detail["mes"]):

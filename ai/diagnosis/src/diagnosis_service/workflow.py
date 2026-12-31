@@ -29,7 +29,13 @@ async def investigate(task_id, request):
             raise TimeoutError
         calls += 1
         begin = time.monotonic()
-        result = await observation.call(name, **kwargs)
+        try:
+            result = await observation.call(name, **kwargs)
+            if not isinstance(result, dict):
+                raise ValueError("Invalid tool response")
+        except Exception:
+            store.step(task_id, label, name, begin, call=calls, status="error")
+            raise
         store.step(task_id, label, name, begin, call=calls, status="ok")
         return result
 
@@ -64,8 +70,13 @@ async def investigate(task_id, request):
         query = " ".join([question, *codes, device])
         calls += 1
         begin = time.monotonic()
-        result = await knowledge_tools.invoke(Knowledge(), "knowledge_search", query=query[:300])
-        store.step(task_id, "检索工业知识与适用标准", "knowledge_search", begin, call=calls, status="ok")
+        try:
+            result = await knowledge_tools.invoke(Knowledge(), "knowledge_search", query=query[:300])
+            status = "ok" if result.get("status") in ("ok", "empty", "clarify") else "error"
+        except Exception:
+            store.step(task_id, "知识检索失败", "knowledge_search", begin, call=calls, status="error")
+            raise
+        store.step(task_id, "检索工业知识与适用标准", "knowledge_search", begin, call=calls, status=status)
         return {**state, "knowledge": result}
 
     async def verify(state):

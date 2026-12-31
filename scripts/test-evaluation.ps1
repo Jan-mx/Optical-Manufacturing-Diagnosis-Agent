@@ -27,7 +27,7 @@ with psycopg.connect(host="postgres", dbname="omda_eval", user="eval_reader",
         allowed = db.execute("SELECT has_column_privilege(%s,%s,'SELECT')", ("eval."+table,column)).fetchone()[0]
         if allowed:
             raise RuntimeError("protected column exposed")
-    for table in ("run_truth", "ground_truth", "artifacts", "injections", "assertions"):
+    for table in ("runs", "run_truth", "ground_truth", "artifacts", "injections", "assertions"):
         if db.execute("SELECT has_any_column_privilege(%s,'SELECT')", ("eval."+table,)).fetchone()[0]:
             raise RuntimeError("protected evaluation table exposed")
     if db.execute("SELECT has_table_privilege('eval.runs','INSERT')").fetchone()[0]:

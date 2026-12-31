@@ -89,10 +89,16 @@ def execute(db, client, batch, case):
         code = str(exc) if isinstance(exc, FixtureError) else type(exc).__name__
         if isinstance(exc, httpx.HTTPStatusError):
             code += "_" + str(exc.response.status_code)
-        result.update(status="fixture_error", passed=0, failed=0, details=[], error=code)
+        if isinstance(exc, FixtureError):
+            result.update(status="fixture_error", passed=0, failed=0, details=[], error=code)
+        else:
+            result.update(status="failed", passed=0, failed=1,
+                          details=[{"id":"execution","ok":False}], error=code)
+            if case["id"] != "A14":
+                result["diagnosisCorrect"] = False
         import traceback
         frame = traceback.extract_tb(exc.__traceback__)[-1]
-        print(f"Fixture error {case['id']} {code} at {Path(frame.filename).name}:{frame.lineno}", flush=True)
+        print(f"{result['status']} {case['id']} {code} at {Path(frame.filename).name}:{frame.lineno}", flush=True)
     result["elapsed"] = round(time.monotonic() - start, 3)
     with db.transaction():
         db.execute("INSERT INTO eval.injections VALUES (%s,%s)", (run, Jsonb(replay.audit if replay else {})))

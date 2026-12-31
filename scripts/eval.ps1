@@ -12,6 +12,7 @@ param(
 . "$PSScriptRoot/common.ps1"
 Test-SimContext
 $revision = git -C $root rev-parse HEAD
+if (git -C $root status --porcelain) { $revision += '-dirty' }
 $options = @('run','--rm','--no-deps','-T','-e',"EVAL_REVISION=$revision")
 if ($Only) { $options += @('-e', "ONLY_SCENARIO=$(($Only -join ',').ToUpperInvariant())") }
 if ($RetryBatch) { $options += @('-e', "RETRY_BATCH=$RetryBatch") }
