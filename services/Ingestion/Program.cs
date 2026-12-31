@@ -12,6 +12,7 @@ var app = builder.Build();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapPost("/api/v1/test-events", Intake.Submit);
 app.MapGet("/api/v1/events/{id:guid}/timeline", Timeline.Get);
+Investigation.Map(app);
 
 app.Run();
 

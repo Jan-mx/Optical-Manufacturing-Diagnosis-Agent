@@ -125,12 +125,27 @@ services:
     ports: ["127.0.0.1:5180:8080"]
 
   diagnosis:
+    environment:
+      DIAGNOSIS_DB: /state/diagnosis.db
+      DIAGNOSIS_TOKEN: ${DIAGNOSIS_TOKEN:?}
+      TIMELINE_TOKEN: ${TIMELINE_TOKEN:?}
+      OMDA_MODEL_ENABLED: ${OMDA_MODEL_ENABLED:-0}
+      OMDA_MODEL_URL: ${OMDA_MODEL_URL:-}
+      OMDA_MODEL_NAME: ${OMDA_MODEL_NAME:-}
+      OMDA_MODEL_KEY: ${OMDA_MODEL_KEY:-}
+    volumes:
+      - diagnosis_state:/state
     build:
       context: .
       dockerfile: ai/diagnosis/Dockerfile
     ports: ["127.0.0.1:5181:8080"]
 
   web:
+    depends_on:
+      diagnosis:
+        condition: service_healthy
+    environment:
+      DIAGNOSIS_TOKEN: ${DIAGNOSIS_TOKEN:?}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -141,5 +156,6 @@ networks:
     internal: true
 
 volumes:
+  diagnosis_state:
   pgdata:
   mqdata:

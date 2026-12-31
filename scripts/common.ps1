@@ -38,8 +38,9 @@ function Initialize-SimEnvironment {
         $config[$Matches[1]] = $Matches[2]
     }
     if (@($config.Values | Sort-Object -Unique).Count -ne $config.Count) { throw 'Use unique credentials in .env.' }
-    if ($existing -and ($config.Count -notin 4,$keys.Count -or
-            ($keys[0..3] | Where-Object { !$config.ContainsKey($_) }))) {
+    # Only extend complete v0.1/v0.2 files. Never replace missing existing secrets.
+    if ($existing -and ($config.Count -notin 4,14,$keys.Count -or
+            ($keys[0..($config.Count-1)] | Where-Object { !$config.ContainsKey($_) }))) {
         throw 'Incomplete credentials. Restore the .env matching this simulation.'
     }
     foreach ($key in $keys) {

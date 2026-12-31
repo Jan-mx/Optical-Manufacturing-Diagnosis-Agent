@@ -20,6 +20,7 @@ app.MapGet("/health", async (BrokerWorker broker, NpgsqlDataSource db, Cancellat
 });
 if (role != "publisher")
 {
+    EvidenceApi.Map(app, role);
     app.MapGet("/internal/events/{id:guid}", async (Guid id, HttpContext context, NpgsqlDataSource db, CancellationToken ct) =>
     {
         var token = builder.Configuration["TRACE_TOKEN"];
