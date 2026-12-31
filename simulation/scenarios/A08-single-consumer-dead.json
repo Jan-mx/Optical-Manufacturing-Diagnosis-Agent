@@ -1,0 +1,25 @@
+{
+  "id": "A08",
+  "title": "QMS 成功，MES 消费进入死信",
+  "seed": 50808,
+  "workOrder": "WO-EVAL-A08",
+  "productSN": "SN-EVAL-A08",
+  "population": 1,
+  "injections": [
+    {
+      "type": "retest_pass"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 2,
+    "effectiveKeys": 1,
+    "matched": 1,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "disputed"
+    ]
+  }
+}

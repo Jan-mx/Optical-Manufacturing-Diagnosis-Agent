@@ -1,0 +1,26 @@
+{
+  "id": "A07",
+  "title": "两台离线设备同基础版本后继",
+  "seed": 50707,
+  "workOrder": "WO-EVAL-A07",
+  "productSN": "SN-EVAL-A07",
+  "population": 1,
+  "injections": [
+    {
+      "type": "offline_fork"
+    }
+  ],
+  "expected": {
+    "classification": "conflict",
+    "totalEvents": 3,
+    "effectiveKeys": 1,
+    "matched": 0,
+    "requiredFindings": [
+      "disputed"
+    ],
+    "forbiddenFindings": [
+      "pending",
+      "unknown"
+    ]
+  }
+}

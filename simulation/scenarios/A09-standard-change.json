@@ -1,0 +1,28 @@
+{
+  "id": "A09",
+  "title": "离线期间标准变更",
+  "seed": 50909,
+  "workOrder": "WO-EVAL-A09",
+  "productSN": "SN-EVAL-A09",
+  "population": 1,
+  "injections": [
+    {
+      "type": "retest_fail"
+    },
+    {
+      "type": "retest_pass"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 3,
+    "effectiveKeys": 1,
+    "matched": 1,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "disputed"
+    ]
+  }
+}

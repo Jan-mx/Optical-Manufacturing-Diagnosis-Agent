@@ -1,0 +1,25 @@
+{
+  "id": "A11",
+  "title": "同一错误码对应不同厂商",
+  "seed": 51111,
+  "workOrder": "WO-EVAL-A11",
+  "productSN": "SN-EVAL-A11",
+  "population": 1,
+  "injections": [
+    {
+      "type": "retest_pass"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 2,
+    "effectiveKeys": 1,
+    "matched": 1,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "disputed"
+    ]
+  }
+}

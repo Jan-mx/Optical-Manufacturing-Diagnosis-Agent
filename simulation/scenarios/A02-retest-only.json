@@ -1,0 +1,33 @@
+{
+  "id": "A02",
+  "title": "全部差额来自合法复测",
+  "seed": 50202,
+  "workOrder": "WO-EVAL-A02",
+  "productSN": "SN-EVAL-A02",
+  "population": 97,
+  "injections": [
+    {
+      "type": "retest_pass"
+    },
+    {
+      "type": "retest_pass"
+    },
+    {
+      "type": "retest_pass"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 100,
+    "effectiveKeys": 97,
+    "matched": 97,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "pending",
+      "unknown",
+      "disputed"
+    ]
+  }
+}

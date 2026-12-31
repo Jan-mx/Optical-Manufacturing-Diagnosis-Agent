@@ -1,0 +1,25 @@
+{
+  "id": "A06",
+  "title": "观察截止后才完成消费",
+  "seed": 50606,
+  "workOrder": "WO-EVAL-A06",
+  "productSN": "SN-EVAL-A06",
+  "population": 1,
+  "injections": [
+    {
+      "type": "retest_pass"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 2,
+    "effectiveKeys": 1,
+    "matched": 1,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "disputed"
+    ]
+  }
+}

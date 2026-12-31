@@ -1,0 +1,37 @@
+{
+  "id": "A01",
+  "title": "100 次测试与 95 条有效结果",
+  "seed": 50101,
+  "workOrder": "WO-EVAL-A01",
+  "productSN": "SN-EVAL-A01",
+  "population": 97,
+  "injections": [
+    {
+      "type": "retest_pass"
+    },
+    {
+      "type": "retest_pass"
+    },
+    {
+      "type": "retest_pass"
+    },
+    {
+      "type": "withhold"
+    },
+    {
+      "type": "withhold"
+    }
+  ],
+  "expected": {
+    "classification": "no_difference",
+    "totalEvents": 98,
+    "effectiveKeys": 95,
+    "matched": 95,
+    "requiredFindings": [
+      "retest"
+    ],
+    "forbiddenFindings": [
+      "disputed"
+    ]
+  }
+}

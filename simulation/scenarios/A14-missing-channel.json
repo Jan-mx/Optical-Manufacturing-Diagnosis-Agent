@@ -1,0 +1,21 @@
+{
+  "id": "A14",
+  "title": "声明 8 通道但只收到 7 份明细",
+  "seed": 51414,
+  "workOrder": "WO-EVAL-A14",
+  "productSN": "SN-EVAL-A14",
+  "population": 1,
+  "injections": [
+    {
+      "type": "missing_channel",
+      "channel": 8
+    }
+  ],
+  "expected": {
+    "classification": "incomplete",
+    "totalEvents": 0,
+    "effectiveKeys": 0,
+    "requiredFindings": [],
+    "forbiddenFindings": []
+  }
+}
